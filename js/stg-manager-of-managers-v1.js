@@ -119,7 +119,7 @@ function showPerson(){const root=document.getElementById('eddHierarchyDemo');if(
 function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && hash.startsWith('#/lider/mi-area') && !!document.querySelector('a[href="#/lider/mi-area"]');}
 function mount(){const old=document.getElementById('eddHierarchyDemo');if(!visible()){if(old)old.remove();return}
  const session=window.EDDAuth.getSession();const user=(window.EDDAuth.getAppUser&&window.EDDAuth.getAppUser())||{};const me=String(user.empleado||user.employeeId||session.employeeId||session.empleado||'');
- const next=me==='272464'?'jacqueline':'general';
+ const next=(me==='272464'||me==='255989')?'jacqueline':'general';
  const root=document.querySelector('#app-root .backend-live-section');if(!root)return;
  if(old&&old.parentNode===root&&activeProfile===next)return;
  if(old)old.remove();activeProfile=next;selected='todos';selectedPerson='';
