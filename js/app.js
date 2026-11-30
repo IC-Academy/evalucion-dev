@@ -1235,7 +1235,7 @@
     if (u.perfil === 'colaborador') {
       tabs = [['inicio', 'Inicio'], ['autoevaluacion', 'Autoevaluación'], ['retroalimentacion', 'Retroalimentación']];
     } else if (u.perfil === 'lider') {
-      tabs = [['dashboard', 'Mi equipo'], ['mi-area', 'Mi área'], ['pendientes', 'Pendientes por evaluar'], ['firmas', 'Por firmar']];
+      tabs = [['dashboard', 'Mi equipo'], ['pendientes', 'Pendientes por evaluar'], ['firmas', 'Por firmar']];
       if (perfilesDisponibles(u).includes('colaborador')) tabs.unshift(['mi-inicio', 'Mi evaluación']);
     } else {
       tabs = [['dashboard', 'Dashboard'], ['calibracion', 'Calibración'], ['9box', 'Matriz 9-Box'], ['usuarios', 'Usuarios'], ['config', 'Configuración']];
@@ -2436,7 +2436,7 @@
     if (page === 'mi-enviado') return renderColaborador('enviado');
     if (page === 'evaluar' && param) return viewLiderEvaluar(lider, param, periodoId);
     if (page === 'comparacion' && param) return viewComparacion(lider, param, periodoId);
-    if (page === 'mi-area') return viewLiderAreaStg();
+    if (page === 'mi-area') return apiReadMode() ? viewLiderDashboardApi(false, false) : viewLiderDashboard(lider, periodoId, false, false); // Legacy deep link uses unified Mi equipo
     if (apiReadMode()) {
       if (page === 'pendientes') return viewLiderDashboardApi(true, false);
       if (page === 'firmas') return viewLiderDashboardApi(false, true);
