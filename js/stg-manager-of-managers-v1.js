@@ -86,7 +86,7 @@ function draw(){
  root.innerHTML=`
  <style>${style}</style>
  <div class="edd-head"><div><span class="edd-title">SEGUNDO NIVEL · REPORTES INDIRECTOS</span><h2>Evaluaciones realizadas por mis líderes subordinados</h2>
- <p>Arriba: Mi equipo (reportes directos). Abajo: colaboradores que reportan indirectamente a través de mis líderes.</p></div><span class="edd-tag">DEMO VISUAL · DATOS SIMULADOS</span></div>
+ <p>Arriba: Mi equipo (reportes directos). Abajo: colaboradores que reportan indirectamente a través de mis líderes.</p></div><span class="edd-tag">CASO JACQUELINE · DATOS SIMULADOS</span></div>
  <div class="edd-hierarchy-explainer"><div class="edd-scope-level"><strong>01 · MI EQUIPO — REPORTES DIRECTOS</strong><span>${activeProfile==='jacqueline'?'Ejemplo Jacqueline Cortés → Jessica Díaz e Israel Núñez. En el usuario de revisión 255989, el equipo directo real está arriba y este ejemplo es únicamente ilustrativo.':'La tabla superior Mi equipo muestra únicamente colaboradores que reportan directamente al usuario.'}</span></div><div class="edd-scope-level indirect"><strong>02 · EQUIPO DE MIS LÍDERES — REPORTES INDIRECTOS</strong><span>Selecciona un líder subordinado para revisar cómo evaluó a sus propios colaboradores.</span></div></div><div class="edd-numbers"><div class="edd-num"><b>${profile.leaders.length}</b><span>Responsables subordinados</span></div>
  <div class="edd-num"><b>${all.length}</b><span>Colaboradores de segundo nivel</span></div>
  <div class="edd-num"><b>${all.filter(x=>/calibrada/i.test(x.state)).length}</b><span>Ejemplos calibrados</span></div>
@@ -121,7 +121,7 @@ function showPerson(){const root=document.getElementById('eddHierarchyDemo');if(
  <p><strong>Comentario ilustrativo del líder:</strong> ${esc(r.notes)}</p>
  <p><strong>Vista productiva propuesta:</strong> respuestas por competencia (A1–A5, B1–B5), brechas, objetivos, comentarios, FODA y resultado calibrado — solo lectura, sin facultad para recalificar o editar expedientes ajenos.</p></div>`;
 }
-function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && (hash.startsWith('#/lider/dashboard')||hash.startsWith('#/lider/mi-area')) && !!document.querySelector('a[href="#/lider/mi-area"]');}
+function visible(){const auth=window.EDDAuth;const session=auth&&auth.getSession&&auth.getSession();const hash=location.hash||'';return !!session && (hash.startsWith('#/lider/dashboard')||hash.startsWith('#/lider/mi-area')) && !!document.querySelector('#app-root .backend-live-section');}
 function mount(){const old=document.getElementById('eddHierarchyDemo');if(!visible()){if(old)old.remove();return}
  const session=window.EDDAuth.getSession();const user=(window.EDDAuth.getAppUser&&window.EDDAuth.getAppUser())||{};const me=String(user.empleado||user.employeeId||session.employeeId||session.empleado||'');
  const next=(me==='272464'||me==='255989')?'jacqueline':'general';
