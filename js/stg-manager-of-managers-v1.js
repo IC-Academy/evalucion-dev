@@ -1,0 +1,130 @@
+/* STG · Módulo de jerarquía de líderes. Demo estrictamente visual.
+ * No contiene calificaciones reales ni consulta expedientes de terceros.
+ * Cualquier acceso productivo requerirá autorización por subárbol en backend. */
+(function(){
+'use strict';
+const examples={
+  jacqueline:{owner:'Jacqueline Cortés',leaders:[
+    {id:'jessica',name:'Jessica Díaz',area:'Capacitación y Desarrollo',reports:[
+      {id:'j1',name:'Colaborador J-01',position:'Responsable regional',auto:4.5,leader:3.8,a:4.2,p:3.6,state:'Calibración',notes:'Fortaleza en servicio; mejorar seguimiento y cierre de compromisos.'},
+      {id:'j2',name:'Colaborador J-02',position:'Especialista de capacitación',auto:4.2,leader:4.4,a:4.6,p:4.2,state:'Calibrada',notes:'Buen desempeño, iniciativa y colaboración.'},
+      {id:'j3',name:'Colaborador J-03',position:'Coordinación regional',auto:4.4,leader:3.5,a:3.8,p:3.3,state:'Calibrada',notes:'Fortalecer planificación y medición de entregables.'},
+      {id:'j4',name:'Colaborador J-04',position:'Analista de desarrollo',auto:4.0,leader:4.0,a:4.0,p:4.0,state:'Pendiente de calibración',notes:'Desempeño y actitud consistentes.'}
+    ]},
+    {id:'israel',name:'Israel Núñez',area:'Atención al Personal',reports:[
+      {id:'i1',name:'Colaborador I-01',position:'Especialista de atención',auto:4.7,leader:4.0,a:4.2,p:3.9,state:'Calibrada',notes:'Atención eficaz; consolidar controles de seguimiento.'}
+    ]}
+  ]},
+  general:{owner:'Líder principal',leaders:[
+    {id:'a',name:'Responsable de área A',area:'Área operativa',reports:[
+      {id:'a1',name:'Colaborador A-01',position:'Analista',auto:4.6,leader:3.9,a:4.2,p:3.7,state:'Calibrada',notes:'Continuar desarrollo en ejecución.'},
+      {id:'a2',name:'Colaborador A-02',position:'Coordinador',auto:4.4,leader:4.5,a:4.8,p:4.3,state:'Calibrada',notes:'Fortaleza en liderazgo.'},
+      {id:'a3',name:'Colaborador A-03',position:'Especialista',auto:3.8,leader:3.4,a:3.6,p:3.2,state:'Pendiente de calibración',notes:'Mejorar planeación y resultados.'}
+    ]},
+    {id:'b',name:'Responsable de área B',area:'Área administrativa',reports:[
+      {id:'b1',name:'Colaborador B-01',position:'Analista',auto:4.1,leader:4.0,a:4.0,p:4.0,state:'Calibrada',notes:'Ejecución satisfactoria.'},
+      {id:'b2',name:'Colaborador B-02',position:'Especialista',auto:4.7,leader:4.2,a:4.6,p:3.9,state:'Calibración',notes:'Potencial de crecimiento.'}
+    ]}
+  ]}
+};
+let selected='todos',selectedPerson='',activeProfile='',timer=0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toFixed(2);
+const quad=(a,p)=>{if(!Number.isFinite(a)||!Number.isFinite(p))return null;const x=a<3?0:a<4?1:2,y=p<3?0:p<4?1:2;return y*3+x+1};
+const labelQ=n=>(['','Black Spot','Sembrando','Semilla','En Maceta','Sol','Cosecha','Agua','Corazón','Green Spot'][n]||'—');
+const cls=n=>n>=4?'green':n>=3?'yellow':'red';
+const style=`
+#eddHierarchyDemo{font-family:inherit;margin:0 0 24px;color:#183a60}
+#eddHierarchyDemo *{box-sizing:border-box}
+#eddHierarchyDemo .edd-head{background:linear-gradient(110deg,#08284f,#125f9e);color:white;border-radius:16px;padding:23px 26px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#eddHierarchyDemo .edd-head h2{color:white;font-size:24px;margin:2px 0 4px}
+#eddHierarchyDemo .edd-head p{margin:0;color:#d8e9fc;font-size:12px}
+#eddHierarchyDemo .edd-tag{background:#f9edc7;color:#86550d;border-radius:30px;padding:7px 12px;font-size:11px;font-weight:800;height:max-content}
+#eddHierarchyDemo .edd-title{font-size:10px;letter-spacing:1.6px;font-weight:850;color:#7daee7}
+#eddHierarchyDemo .edd-grid{display:grid;grid-template-columns:1.1fr 2fr;gap:15px;margin-top:16px}
+#eddHierarchyDemo .edd-card{border:1px solid #dce7f3;background:white;border-radius:15px;padding:18px;box-shadow:0 5px 24px #052b5010}
+#eddHierarchyDemo .edd-card h3{font-size:16px;color:#103c6a;margin:0 0 4px}
+#eddHierarchyDemo .edd-sub{font-size:12px;color:#6d8097;margin:0 0 14px}
+#eddHierarchyDemo .edd-numbers{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+#eddHierarchyDemo .edd-num{background:#f1f7fe;border:1px solid #deebfa;border-radius:12px;padding:10px 13px;min-width:108px}
+#eddHierarchyDemo .edd-num b{font-size:22px;display:block;color:#0e477c}#eddHierarchyDemo .edd-num span{font-size:10px;color:#627d99}
+#eddHierarchyDemo .edd-manager{display:block;width:100%;border:1px solid #dce6f2;border-radius:10px;text-align:left;background:#fafcff;padding:13px 14px;margin:8px 0;color:#143c69;cursor:pointer}
+#eddHierarchyDemo .edd-manager b{display:block;font-size:13px}#eddHierarchyDemo .edd-manager small{color:#6983a0}
+#eddHierarchyDemo .edd-manager[aria-pressed="true"]{background:#e3f0ff;border-color:#1e68b9;box-shadow:inset 4px 0 0 #1e68b9}
+#eddHierarchyDemo .edd-toolbar{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:8px 0 14px}
+#eddHierarchyDemo .edd-toolbar input{border:1px solid #d8e4f1;border-radius:9px;padding:9px 11px;max-width:265px;width:100%}
+#eddHierarchyDemo .edd-scroll{overflow-x:auto}#eddHierarchyDemo table{width:100%;border-collapse:collapse;min-width:690px}
+#eddHierarchyDemo th{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#627c9a;background:#f5f9ff}
+#eddHierarchyDemo td,#eddHierarchyDemo th{text-align:left;border-bottom:1px solid #e8eef7;padding:11px 9px}
+#eddHierarchyDemo td{font-size:12px}#eddHierarchyDemo td strong{color:#153f6e}
+#eddHierarchyDemo .edd-score{font-weight:800;font-size:13px;color:#183e66}
+#eddHierarchyDemo .edd-q{border-radius:20px;white-space:nowrap;background:#eaf1fb;color:#235d95;padding:4px 8px;font-weight:750;font-size:11px}
+#eddHierarchyDemo .edd-link{background:#1d64af;color:white;border:0;border-radius:7px;padding:7px 10px;font-weight:700;font-size:11px;cursor:pointer}
+#eddHierarchyDemo .edd-detail{border-left:4px solid #2780cd;background:#f3f8ff;border-radius:0 12px 12px 0;margin-top:15px;padding:14px}
+#eddHierarchyDemo .edd-detail h4{color:#104271;margin:0 0 6px;font-size:14px}#eddHierarchyDemo .edd-detail p{font-size:12px;color:#55738f;margin:4px 0 10px}
+#eddHierarchyDemo .edd-bars{display:grid;gap:8px;margin:12px 0}
+#eddHierarchyDemo .edd-bar{display:flex;align-items:center;gap:9px;font-size:11px}
+#eddHierarchyDemo .edd-bar label{width:95px;color:#456684}
+#eddHierarchyDemo .edd-track{height:10px;background:#dce8f7;border-radius:20px;flex:1;overflow:hidden}
+#eddHierarchyDemo .edd-fill{height:100%;background:#2473c1;border-radius:20px}
+#eddHierarchyDemo .edd-bar strong{min-width:34px;text-align:right}
+#eddHierarchyDemo .edd-9box{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:310px;margin:12px 0}
+#eddHierarchyDemo .edd-cell{font-size:10px;border:1px solid #d7e6f6;border-radius:7px;padding:9px 5px;text-align:center;color:#718ba5;background:white}
+#eddHierarchyDemo .edd-cell.on{background:#dcf1e8;border:2px solid #278965;color:#166143;font-weight:800}
+#eddHierarchyDemo .edd-foot{color:#7a8da3;font-size:11px;line-height:1.5;margin-top:14px}
+@media(max-width:900px){#eddHierarchyDemo .edd-grid{grid-template-columns:1fr}}
+`;
+function current(){return examples[activeProfile]||examples.general}
+function draw(){
+ const root=document.getElementById('eddHierarchyDemo');if(!root)return;
+ const profile=current(), all=profile.leaders.flatMap(l=>l.reports.map(r=>({...r,manager:l.name,managerId:l.id,area:l.area}))), filtered=selected==='todos'?all:all.filter(r=>r.managerId===selected);
+ root.innerHTML=`
+ <style>${style}</style>
+ <div class="edd-head"><div><span class="edd-title">EDD MÉXICO · VISIÓN JERÁRQUICA</span><h2>Cómo evaluaron mis líderes a sus equipos</h2>
+ <p>Consulta por responsable → colaboradores evaluados → comparación → ubicación en Nine Box.</p></div><span class="edd-tag">DEMO VISUAL · DATOS SIMULADOS</span></div>
+ <div class="edd-numbers"><div class="edd-num"><b>${profile.leaders.length}</b><span>Responsables subordinados</span></div>
+ <div class="edd-num"><b>${all.length}</b><span>Colaboradores de segundo nivel</span></div>
+ <div class="edd-num"><b>${all.filter(x=>/calibrada/i.test(x.state)).length}</b><span>Ejemplos calibrados</span></div>
+ <div class="edd-num"><b>${fmt(all.reduce((n,x)=>n+x.leader,0)/all.length)}</b><span>Promedio dado por líderes*</span></div></div>
+ <div class="edd-grid"><section class="edd-card"><h3>Responsables de mi área</h3><p class="edd-sub">Selecciona un líder para ver cómo calificó a sus colaboradores.</p>
+ <button class="edd-manager" data-manager="todos" aria-pressed="${selected==='todos'}"><b>Todos los responsables</b><small>${all.length} expedientes demostrativos</small></button>
+ ${profile.leaders.map(l=>`<button class="edd-manager" data-manager="${esc(l.id)}" aria-pressed="${selected===l.id}"><b>${esc(l.name)}</b><small>${esc(l.area)} · ${l.reports.length} colaboradores</small></button>`).join('')}</section>
+ <section class="edd-card"><h3>Evaluaciones realizadas por mis líderes</h3><p class="edd-sub">Compara autoevaluación vs. calificación del responsable. Selecciona “Ver detalle”.</p>
+ <div class="edd-toolbar"><span class="edd-sub" id="eddCount">${filtered.length} colaboradores</span><input type="search" id="eddFind" aria-label="Buscar colaborador" placeholder="Buscar colaborador o responsable"></div>
+ <div class="edd-scroll"><table><thead><tr><th>Colaborador</th><th>Evaluado por</th><th>Auto</th><th>Líder</th><th>Brecha</th><th>9-Box</th><th></th></tr></thead><tbody id="eddRows">
+ ${filtered.map(r=>`<tr data-filter="${esc((r.name+' '+r.manager+' '+r.position).toLowerCase())}"><td><strong>${esc(r.name)}</strong><br><small>${esc(r.position)}</small></td><td>${esc(r.manager)}</td><td class="edd-score">${fmt(r.auto)}</td><td class="edd-score">${fmt(r.leader)}</td><td>${r.leader-r.auto>=0?'+':''}${fmt(r.leader-r.auto)}</td><td><span class="edd-q">${quad(r.a,r.p)} · ${labelQ(quad(r.a,r.p))}</span></td><td><button class="edd-link" data-person="${esc(r.id)}">Ver detalle</button></td></tr>`).join('')}
+ </tbody></table></div><div id="eddPersonDetails"></div></section></div>
+ <p class="edd-foot">*Todos los puntajes, comentarios, ubicaciones y estados de esta vista son simulados, aunque el caso organizacional reproduce una jerarquía de ejemplo. No se extraen datos de empleados subordinados de Airtable. En producción el backend debe validar por sesión que cada colaborador pertenece al subárbol del líder autenticado (incluidos los niveles intermedios); la interfaz no puede otorgar ese permiso.</p>`;
+ root.querySelectorAll('[data-manager]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.manager;selectedPerson='';draw()}));
+ root.querySelectorAll('[data-person]').forEach(b=>b.addEventListener('click',()=>{selectedPerson=b.dataset.person;showPerson()}));
+ root.querySelector('#eddFind').addEventListener('input',e=>{const q=e.target.value.toLowerCase();let n=0;root.querySelectorAll('#eddRows tr').forEach(tr=>{const match=tr.dataset.filter.includes(q);tr.hidden=!match;if(match)n++});root.querySelector('#eddCount').textContent=n+' colaboradores'});
+ if(!selectedPerson&&filtered.length)selectedPerson=filtered[0].id;
+ showPerson();
+}
+function showPerson(){const root=document.getElementById('eddHierarchyDemo');if(!root)return;
+ const people=current().leaders.flatMap(l=>l.reports.map(p=>({...p,manager:l.name})));const r=people.find(x=>x.id===selectedPerson);
+ const div=root.querySelector('#eddPersonDetails');if(!div)return;
+ root.querySelectorAll('[data-person]').forEach(el=>{el.style.opacity=el.dataset.person===selectedPerson?'1':'.8'});
+ if(!r){div.innerHTML='';return}
+ const n=quad(r.a,r.p);const sequence=[3,6,9,2,5,8,1,4,7];
+ div.innerHTML=`<div class="edd-detail"><h4>Expediente: ${esc(r.name)} · evaluado por ${esc(r.manager)}</h4>
+ <p><b>${esc(r.state)}</b> · Comparación entre percepción personal y evaluación del responsable. Calificaciones ilustrativas.</p>
+ <div class="edd-bars">
+ ${[['Autoevaluación',r.auto],['Evaluación líder',r.leader],['Actitud',r.a],['Desempeño',r.p]].map(([name,v])=>`<div class="edd-bar"><label>${name}</label><div class="edd-track"><div class="edd-fill" style="width:${v*20}%"></div></div><strong>${fmt(v)}</strong></div>`).join('')}
+ </div><h4>9-Box según evaluación del responsable: cuadrante ${n} · ${labelQ(n)}</h4>
+ <div class="edd-9box">${sequence.map(x=>`<div class="edd-cell ${x===n?'on':''}">${x} · ${labelQ(x)}</div>`).join('')}</div>
+ <p><strong>Comentario ilustrativo del líder:</strong> ${esc(r.notes)}</p>
+ <p><strong>Vista productiva propuesta:</strong> respuestas por competencia (A1–A5, B1–B5), brechas, objetivos, comentarios, FODA y resultado calibrado — solo lectura, sin facultad para recalificar o editar expedientes ajenos.</p></div>`;
+}
+function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && hash.startsWith('#/lider/mi-area') && !!document.querySelector('a[href="#/lider/mi-area"]');}
+function mount(){const old=document.getElementById('eddHierarchyDemo');if(!visible()){if(old)old.remove();return}
+ const session=window.EDDAuth.getSession();const user=(window.EDDAuth.getAppUser&&window.EDDAuth.getAppUser())||{};const me=String(user.empleado||user.employeeId||session.employeeId||session.empleado||'');
+ const next=me==='272464'?'jacqueline':'general';
+ const root=document.querySelector('#app-root .backend-live-section');if(!root)return;
+ if(old&&old.parentNode===root&&activeProfile===next)return;
+ if(old)old.remove();activeProfile=next;selected='todos';selectedPerson='';
+ const section=document.createElement('section');section.id='eddHierarchyDemo';root.insertBefore(section,root.firstChild);draw();
+}
+new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(mount,100)}).observe(document.getElementById('app-root')||document.body,{subtree:true,childList:true});
+window.addEventListener('hashchange',()=>setTimeout(mount,70));mount();
+})();
