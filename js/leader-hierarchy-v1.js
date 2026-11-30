@@ -23,9 +23,17 @@
     selectedLeader: null,
     search: '',
     record: { id: null, status: 'idle', data: null, error: null },
-    loadedAt: 0
+    loadedAt: 0,
+    preview: false,
+    loadSeq: 0
   };
   const CACHE_MS = 60000;
+  const PREVIEW_ADMIN = '255989';
+  function canTestJacqueline() {
+    try { const u=global.EDDAuth && global.EDDAuth.getAppUser && global.EDDAuth.getAppUser();
+      return global.location.hostname === 'stg.evaluacion.intercon.com.mx' && u && String(u.empleado)===PREVIEW_ADMIN;
+    } catch (e) { return false; }
+  }
   let timer = 0;
   let inflight = null;
 
@@ -79,7 +87,10 @@
     if (!force && state.data && Date.now() - state.loadedAt < CACHE_MS) return Promise.resolve();
     if (inflight) return inflight;
     state.status = 'loading'; state.error = null; draw();
-    inflight = global.EDDApi.leaderHierarchy(!!force).then((r) => {
+    const seq = ++state.loadSeq;
+    const request = state.preview ? global.EDDApi.leaderHierarchyStgPreview(!!force) : global.EDDApi.leaderHierarchy(!!force);
+    inflight = request.then((r) => {
+      if (seq !== state.loadSeq) return;
       const data = r && r.data ? r.data : null;
       if (!r || r.success === false || !data) throw new Error('Respuesta inválida del servidor.');
       state.data = data; state.loadedAt = Date.now();
@@ -87,8 +98,9 @@
       state.status = leaders.length ? 'ready' : 'empty';
       if (!leaders.some((l) => l.employeeId === state.selectedLeader)) state.selectedLeader = leaders.length ? leaders[0].employeeId : null;
     }).catch((err) => {
+      if (seq !== state.loadSeq) return;
       // 403: el usuario no es líder/administrador → la sección no aplica (sin datos inventados).
-      if (err && err.status === 403) { state.status = 'hidden'; state.data = null; return; }
+      if (err && err.status === 403 && !canTestJacqueline()) { state.status = 'hidden'; state.data = null; return; }
       if (err && err.tipo === 'unauthorized') { state.status = 'hidden'; return; } // auth.js gestiona la sesión expirada
       state.status = 'error'; state.error = (err && err.message) || 'No fue posible cargar la información.';
       console.error('EDD leader hierarchy:', err);
@@ -100,12 +112,15 @@
     if (!/^[0-9]{1,12}$/.test(String(employeeId || ''))) return;
     state.record = { id: String(employeeId), status: 'loading', data: null, error: null };
     drawRecord();
-    global.EDDApi.leaderHierarchyEvaluation(employeeId).then((r) => {
+    const request = state.preview ? global.EDDApi.leaderHierarchyStgPreviewEvaluation(employeeId) : global.EDDApi.leaderHierarchyEvaluation(employeeId);
+    const previewScope=state.preview;
+    request.then((r) => {
+      if (state.preview !== previewScope) return;
       if (state.record.id !== String(employeeId)) return;
       if (!r || r.success === false || !r.data) throw new Error('Respuesta inválida del servidor.');
       state.record.status = 'ready'; state.record.data = r.data;
     }).catch((err) => {
-      if (state.record.id !== String(employeeId)) return;
+      if (state.record.id !== String(employeeId) || state.preview !== previewScope) return;
       state.record.status = 'error';
       state.record.error = err && err.status === 403 ? 'No tienes autorización para consultar este expediente.' : ((err && err.message) || 'No fue posible cargar el expediente.');
     }).finally(() => drawRecord());
@@ -116,7 +131,9 @@
     return '<div class="card" style="margin-top:22px"><div class="admin-panel-head"><div>' +
       '<span class="admin-section-kicker">EQUIPO DE MIS LÍDERES · REPORTES INDIRECTOS</span>' +
       '<h2>Evaluaciones de mis líderes</h2>' +
-      '<p>Consulta cómo tus líderes subordinados evaluaron a sus colaboradores. Solo lectura.</p></div>' +
+      '<p>Consulta cómo tus líderes subordinados evaluaron a sus colaboradores. Solo lectura.</p>'+
+      (state.preview?'<p style="margin:7px 0;color:#9c6416"><strong>REVISIÓN STG:</strong> sesión de Jorge, alcance de Jacqueline, sin suplantar identidad. Sin permisos de escritura.</p>':'')+'</div>' +
+      (canTestJacqueline()?'<button class="btn btn-outline btn-sm" style="margin:4px" data-edh="preview">'+(state.preview?'Volver a mi jerarquía':'Probar jerarquía de Jacqueline (STG)')+'</button>':'')+
       '<button class="btn btn-outline btn-sm" data-edh="reload">Actualizar</button></div>' + inner + '</div>';
   }
 
@@ -242,6 +259,11 @@
   // ---------------------------------------------------------------- eventos
   function bind(root) {
     root.querySelectorAll('[data-edh="reload"]').forEach((b) => b.addEventListener('click', () => { if (global.EDDApi.clearReadCache) global.EDDApi.clearReadCache('/leader/hierarchy'); load(true); }));
+    root.querySelectorAll('[data-edh="preview"]').forEach(b=>b.addEventListener('click',()=>{
+      if(!canTestJacqueline())return;
+      state.preview=!state.preview; state.loadSeq++; inflight=null; state.data=null;state.loadedAt=0;state.status='idle';state.selectedLeader=null;
+      state.record={id:null,status:'idle',data:null,error:null};load(true);
+    }));
     root.querySelectorAll('[data-edh="leader"]').forEach((b) => b.addEventListener('click', () => { state.selectedLeader = b.dataset.id; state.search = ''; state.record = { id: null, status: 'idle', data: null, error: null }; draw(); }));
     root.querySelectorAll('[data-edh="record"]').forEach((b) => b.addEventListener('click', () => openRecord(b.dataset.id)));
     const s = root.querySelector('[data-edh="search"]');
@@ -257,7 +279,7 @@
   }
   function reset() {
     state.status = 'idle'; state.data = null; state.error = null; state.selectedLeader = null; state.search = '';
-    state.record = { id: null, status: 'idle', data: null, error: null }; state.loadedAt = 0;
+    state.record = { id: null, status: 'idle', data: null, error: null }; state.loadedAt = 0; state.preview=false;state.loadSeq++;inflight=null;
   }
 
   function mount() {
