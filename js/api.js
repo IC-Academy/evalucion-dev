@@ -224,6 +224,20 @@
       if (!/^[0-9]{1,12}$/.test(id)) return Promise.reject(new ApiError('http', 'Número de empleado inválido.', 400));
       return apiRequest('/leader/hierarchy/evaluation?employeeId=' + encodeURIComponent(id), { method: 'GET', cacheMs: 60000, forceRefresh: !!forceRefresh, timeoutMs: 30000 });
     },
+    // STG-only privileged QA review. These routes MUST be implemented as
+    // distinct n8n webhooks with strict server-side authorization:
+    // valid session + administrator role + exact employee allowlist (255989).
+    // Never switch authentication identities or update employee emails.
+    leaderHierarchyStgPreview(forceRefresh) {
+      if (global.location.hostname !== 'stg.evaluacion.intercon.com.mx') return Promise.reject(new ApiError('http','Solo disponible en STG.',403));
+      return apiRequest('/stg/leader/hierarchy-review?managerId=272464', {method:'GET',cacheMs:0,forceRefresh:!!forceRefresh,timeoutMs:30000});
+    },
+    leaderHierarchyStgPreviewEvaluation(employeeId, forceRefresh) {
+      if (global.location.hostname !== 'stg.evaluacion.intercon.com.mx') return Promise.reject(new ApiError('http','Solo disponible en STG.',403));
+      const id=String(employeeId||'').trim();
+      if(!/^[0-9]{1,12}$/.test(id)) return Promise.reject(new ApiError('http','Número de empleado inválido.',400));
+      return apiRequest('/stg/leader/hierarchy-review/evaluation?managerId=272464&employeeId='+encodeURIComponent(id),{method:'GET',cacheMs:0,forceRefresh:!!forceRefresh,timeoutMs:30000});
+    },
     adminDashboard(forceRefresh) { return apiRequest('/admin/dashboard', { method: 'GET', cacheMs: 20000, forceRefresh: !!forceRefresh, timeoutMs: 15000 }); },
     adminCalibration(forceRefresh) { return apiRequest('/admin/calibration', { method: 'GET', cacheMs: 15000, forceRefresh: !!forceRefresh, timeoutMs: 15000 }); },
     // FIX (cierre E2E): faltaba el webhookId real de n8n en el path dinámico
