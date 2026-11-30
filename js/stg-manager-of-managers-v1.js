@@ -41,6 +41,11 @@ const style=`
 #eddHierarchyDemo .edd-head p{margin:0;color:#d8e9fc;font-size:12px}
 #eddHierarchyDemo .edd-tag{background:#f9edc7;color:#86550d;border-radius:30px;padding:7px 12px;font-size:11px;font-weight:800;height:max-content}
 #eddHierarchyDemo .edd-title{font-size:10px;letter-spacing:1.6px;font-weight:850;color:#7daee7}
+#eddHierarchyDemo .edd-hierarchy-explainer{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#eddHierarchyDemo .edd-scope-level{background:#fff;border:1px solid #d9e6f5;border-radius:12px;padding:15px;border-left:5px solid #1b70c1}
+#eddHierarchyDemo .edd-scope-level.indirect{border-left-color:#39946f}
+#eddHierarchyDemo .edd-scope-level strong{display:block;color:#144374;font-size:11px;margin-bottom:4px;letter-spacing:.07em}
+#eddHierarchyDemo .edd-scope-level span{font-size:12px;color:#637d98;line-height:1.5}
 #eddHierarchyDemo .edd-grid{display:grid;grid-template-columns:1.1fr 2fr;gap:15px;margin-top:16px}
 #eddHierarchyDemo .edd-card{border:1px solid #dce7f3;background:white;border-radius:15px;padding:18px;box-shadow:0 5px 24px #052b5010}
 #eddHierarchyDemo .edd-card h3{font-size:16px;color:#103c6a;margin:0 0 4px}
@@ -72,7 +77,7 @@ const style=`
 #eddHierarchyDemo .edd-cell{font-size:10px;border:1px solid #d7e6f6;border-radius:7px;padding:9px 5px;text-align:center;color:#718ba5;background:white}
 #eddHierarchyDemo .edd-cell.on{background:#dcf1e8;border:2px solid #278965;color:#166143;font-weight:800}
 #eddHierarchyDemo .edd-foot{color:#7a8da3;font-size:11px;line-height:1.5;margin-top:14px}
-@media(max-width:900px){#eddHierarchyDemo .edd-grid{grid-template-columns:1fr}}
+@media(max-width:900px){#eddHierarchyDemo .edd-grid,#eddHierarchyDemo .edd-hierarchy-explainer{grid-template-columns:1fr}}
 `;
 function current(){return examples[activeProfile]||examples.general}
 function draw(){
@@ -80,16 +85,16 @@ function draw(){
  const profile=current(), all=profile.leaders.flatMap(l=>l.reports.map(r=>({...r,manager:l.name,managerId:l.id,area:l.area}))), filtered=selected==='todos'?all:all.filter(r=>r.managerId===selected);
  root.innerHTML=`
  <style>${style}</style>
- <div class="edd-head"><div><span class="edd-title">EDD MÉXICO · VISIÓN JERÁRQUICA</span><h2>Cómo evaluaron mis líderes a sus equipos</h2>
- <p>Consulta por responsable → colaboradores evaluados → comparación → ubicación en Nine Box.</p></div><span class="edd-tag">DEMO VISUAL · DATOS SIMULADOS</span></div>
- <div class="edd-numbers"><div class="edd-num"><b>${profile.leaders.length}</b><span>Responsables subordinados</span></div>
+ <div class="edd-head"><div><span class="edd-title">SEGUNDO NIVEL · REPORTES INDIRECTOS</span><h2>Evaluaciones realizadas por mis líderes subordinados</h2>
+ <p>Arriba: Mi equipo (reportes directos). Abajo: colaboradores que reportan indirectamente a través de mis líderes.</p></div><span class="edd-tag">DEMO VISUAL · DATOS SIMULADOS</span></div>
+ <div class="edd-hierarchy-explainer"><div class="edd-scope-level"><strong>01 · MI EQUIPO — REPORTES DIRECTOS</strong><span>${activeProfile==='jacqueline'?'Ejemplo Jacqueline Cortés → Jessica Díaz e Israel Núñez. En el usuario de revisión 255989, el equipo directo real está arriba y este ejemplo es únicamente ilustrativo.':'La tabla superior Mi equipo muestra únicamente colaboradores que reportan directamente al usuario.'}</span></div><div class="edd-scope-level indirect"><strong>02 · EQUIPO DE MIS LÍDERES — REPORTES INDIRECTOS</strong><span>Selecciona un líder subordinado para revisar cómo evaluó a sus propios colaboradores.</span></div></div><div class="edd-numbers"><div class="edd-num"><b>${profile.leaders.length}</b><span>Responsables subordinados</span></div>
  <div class="edd-num"><b>${all.length}</b><span>Colaboradores de segundo nivel</span></div>
  <div class="edd-num"><b>${all.filter(x=>/calibrada/i.test(x.state)).length}</b><span>Ejemplos calibrados</span></div>
  <div class="edd-num"><b>${fmt(all.reduce((n,x)=>n+x.leader,0)/all.length)}</b><span>Promedio dado por líderes*</span></div></div>
- <div class="edd-grid"><section class="edd-card"><h3>Responsables de mi área</h3><p class="edd-sub">Selecciona un líder para ver cómo calificó a sus colaboradores.</p>
+ <div class="edd-grid"><section class="edd-card"><h3>Líderes subordinados</h3><p class="edd-sub">Selecciona un responsable directo para revisar a las personas que le reportan.</p>
  <button class="edd-manager" data-manager="todos" aria-pressed="${selected==='todos'}"><b>Todos los responsables</b><small>${all.length} expedientes demostrativos</small></button>
  ${profile.leaders.map(l=>`<button class="edd-manager" data-manager="${esc(l.id)}" aria-pressed="${selected===l.id}"><b>${esc(l.name)}</b><small>${esc(l.area)} · ${l.reports.length} colaboradores</small></button>`).join('')}</section>
- <section class="edd-card"><h3>Evaluaciones realizadas por mis líderes</h3><p class="edd-sub">Compara autoevaluación vs. calificación del responsable. Selecciona “Ver detalle”.</p>
+ <section class="edd-card"><h3>Colaboradores de segundo nivel · indirectos</h3><p class="edd-sub">Compara autoevaluación vs. calificación del responsable. Selecciona “Ver detalle”.</p>
  <div class="edd-toolbar"><span class="edd-sub" id="eddCount">${filtered.length} colaboradores</span><input type="search" id="eddFind" aria-label="Buscar colaborador" placeholder="Buscar colaborador o responsable"></div>
  <div class="edd-scroll"><table><thead><tr><th>Colaborador</th><th>Evaluado por</th><th>Auto</th><th>Líder</th><th>Brecha</th><th>9-Box</th><th></th></tr></thead><tbody id="eddRows">
  ${filtered.map(r=>`<tr data-filter="${esc((r.name+' '+r.manager+' '+r.position).toLowerCase())}"><td><strong>${esc(r.name)}</strong><br><small>${esc(r.position)}</small></td><td>${esc(r.manager)}</td><td class="edd-score">${fmt(r.auto)}</td><td class="edd-score">${fmt(r.leader)}</td><td>${r.leader-r.auto>=0?'+':''}${fmt(r.leader-r.auto)}</td><td><span class="edd-q">${quad(r.a,r.p)} · ${labelQ(quad(r.a,r.p))}</span></td><td><button class="edd-link" data-person="${esc(r.id)}">Ver detalle</button></td></tr>`).join('')}
@@ -116,14 +121,14 @@ function showPerson(){const root=document.getElementById('eddHierarchyDemo');if(
  <p><strong>Comentario ilustrativo del líder:</strong> ${esc(r.notes)}</p>
  <p><strong>Vista productiva propuesta:</strong> respuestas por competencia (A1–A5, B1–B5), brechas, objetivos, comentarios, FODA y resultado calibrado — solo lectura, sin facultad para recalificar o editar expedientes ajenos.</p></div>`;
 }
-function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && hash.startsWith('#/lider/mi-area') && !!document.querySelector('a[href="#/lider/mi-area"]');}
+function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && hash.startsWith('#/lider/dashboard') && !!document.querySelector('a[href="#/lider/mi-area"]');}
 function mount(){const old=document.getElementById('eddHierarchyDemo');if(!visible()){if(old)old.remove();return}
  const session=window.EDDAuth.getSession();const user=(window.EDDAuth.getAppUser&&window.EDDAuth.getAppUser())||{};const me=String(user.empleado||user.employeeId||session.employeeId||session.empleado||'');
  const next=(me==='272464'||me==='255989')?'jacqueline':'general';
  const root=document.querySelector('#app-root .backend-live-section');if(!root)return;
  if(old&&old.parentNode===root&&activeProfile===next)return;
  if(old)old.remove();activeProfile=next;selected='todos';selectedPerson='';
- const section=document.createElement('section');section.id='eddHierarchyDemo';root.insertBefore(section,root.firstChild);draw();
+ const section=document.createElement('section');section.id='eddHierarchyDemo';root.appendChild(section);draw();
 }
 new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(mount,100)}).observe(document.getElementById('app-root')||document.body,{subtree:true,childList:true});
 window.addEventListener('hashchange',()=>setTimeout(mount,70));mount();
