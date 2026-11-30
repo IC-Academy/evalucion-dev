@@ -213,6 +213,17 @@
     evaluationsMine(forceRefresh) { return apiRequest('/evaluations/mine', { method: 'GET', cacheMs: 15000, forceRefresh: !!forceRefresh, timeoutMs: 12000 }); },
     evaluationDetail(id, forceRefresh) { return apiRequest('/6f123813-cb2b-4698-af51-60fe95ca1b52/evaluations/' + encodeURIComponent(id), { method: 'GET', cacheMs: 30000, forceRefresh: !!forceRefresh, timeoutMs: 30000 }); },
     leaderTeam(forceRefresh) { return apiRequest('/leader/team', { method: 'GET', cacheMs: 20000, forceRefresh: !!forceRefresh, timeoutMs: 12000 }); },
+    // Jerarquía de líderes (solo lectura). El alcance lo calcula n8n desde el
+    // token; nunca se envía el número de empleado propio. Ver workflow
+    // "EDD MX — Leader Hierarchy".
+    leaderHierarchy(forceRefresh) { return apiRequest('/leader/hierarchy', { method: 'GET', cacheMs: 60000, forceRefresh: !!forceRefresh, timeoutMs: 30000 }); },
+    // Expediente de un colaborador del subárbol. employeeId solo indica QUÉ
+    // expediente se pide; n8n valida que pertenezca a la estructura de la sesión.
+    leaderHierarchyEvaluation(employeeId, forceRefresh) {
+      const id = String(employeeId || '').trim();
+      if (!/^[0-9]{1,12}$/.test(id)) return Promise.reject(new ApiError('http', 'Número de empleado inválido.', 400));
+      return apiRequest('/leader/hierarchy/evaluation?employeeId=' + encodeURIComponent(id), { method: 'GET', cacheMs: 60000, forceRefresh: !!forceRefresh, timeoutMs: 30000 });
+    },
     adminDashboard(forceRefresh) { return apiRequest('/admin/dashboard', { method: 'GET', cacheMs: 20000, forceRefresh: !!forceRefresh, timeoutMs: 15000 }); },
     adminCalibration(forceRefresh) { return apiRequest('/admin/calibration', { method: 'GET', cacheMs: 15000, forceRefresh: !!forceRefresh, timeoutMs: 15000 }); },
     // FIX (cierre E2E): faltaba el webhookId real de n8n en el path dinámico
