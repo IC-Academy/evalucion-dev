@@ -121,7 +121,7 @@ function showPerson(){const root=document.getElementById('eddHierarchyDemo');if(
  <p><strong>Comentario ilustrativo del líder:</strong> ${esc(r.notes)}</p>
  <p><strong>Vista productiva propuesta:</strong> respuestas por competencia (A1–A5, B1–B5), brechas, objetivos, comentarios, FODA y resultado calibrado — solo lectura, sin facultad para recalificar o editar expedientes ajenos.</p></div>`;
 }
-function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && hash.startsWith('#/lider/dashboard') && !!document.querySelector('a[href="#/lider/mi-area"]');}
+function visible(){const session=window.EDDAuth&&window.EDDAuth.getSession&&window.EDDAuth.getSession();const hash=location.hash||'';return !!session && (hash.startsWith('#/lider/dashboard')||hash.startsWith('#/lider/mi-area')) && !!document.querySelector('a[href="#/lider/mi-area"]');}
 function mount(){const old=document.getElementById('eddHierarchyDemo');if(!visible()){if(old)old.remove();return}
  const session=window.EDDAuth.getSession();const user=(window.EDDAuth.getAppUser&&window.EDDAuth.getAppUser())||{};const me=String(user.empleado||user.employeeId||session.employeeId||session.empleado||'');
  const next=(me==='272464'||me==='255989')?'jacqueline':'general';
