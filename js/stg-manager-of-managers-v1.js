@@ -33,6 +33,28 @@ const fmt=n=>Number(n).toFixed(2);
 const quad=(a,p)=>{if(!Number.isFinite(a)||!Number.isFinite(p))return null;const x=a<3?0:a<4?1:2,y=p<3?0:p<4?1:2;return y*3+x+1};
 const labelQ=n=>(['','Black Spot','Sembrando','Semilla','En Maceta','Sol','Cosecha','Agua','Corazón','Green Spot'][n]||'—');
 const cls=n=>n>=4?'green':n>=3?'yellow':'red';
+// Illustrative remarks only. These are NOT quotes from a real manager or Airtable.
+// In production the authorized hierarchy-detail endpoint must supply these fields.
+const sampleRemarks={
+ j1:{strengths:'Mantiene buena disposición para atender solicitudes y apoya a otras áreas.',opportunities:'Fortalecer la priorización y el cierre de actividades.',weaknesses:'Algunos compromisos carecen de fecha y evidencia de cumplimiento.',threats:'La carga simultánea de solicitudes puede provocar retrasos.',leaderSummary:'Cumple sus principales funciones, pero necesita mejorar la trazabilidad de entregables.',improvementPlan:'Establecer un tablero semanal de pendientes y revisar los cierres con su responsable.',continuity:'Impacto moderado; preparar documentación y respaldo operativo.'},
+ j2:{strengths:'Promueve el trabajo colaborativo y propone mejoras prácticas.',opportunities:'Desarrollar capacidades para coordinar proyectos transversales.',weaknesses:'Debe fortalecer el seguimiento de indicadores.',threats:'Dependencia de conocimiento concentrado en una sola persona.',leaderSummary:'Resultados sólidos con potencial para asumir responsabilidades adicionales.',improvementPlan:'Definir dos indicadores del área y un plan de desarrollo semestral.',continuity:'Impacto alto; identificar un relevo y documentar procesos.'},
+ j3:{strengths:'Conoce la operación regional y responde ante incidencias.',opportunities:'Mejorar la planificación anticipada y la comunicación de avances.',weaknesses:'No todos los entregables están respaldados por indicadores.',threats:'Los cambios de prioridad pueden afectar los compromisos.',leaderSummary:'Se recomienda reforzar la disciplina de seguimiento y la organización.',improvementPlan:'Implementar revisiones quincenales y una matriz de compromisos.',continuity:'Impacto moderado; transferir conocimiento a un segundo responsable.'},
+ j4:{strengths:'Mantiene colaboración constante y buena disposición para aprender.',opportunities:'Profundizar conocimientos técnicos y autonomía de ejecución.',weaknesses:'Requiere estructurar mejor sus reportes.',threats:'El incremento de solicitudes puede generar cuellos de botella.',leaderSummary:'Desempeño y actitud consistentes; cumple las expectativas del puesto.',improvementPlan:'Definir objetivos de especialización y revisar avances cada mes.',continuity:'Impacto bajo; existe cobertura parcial.'},
+ i1:{strengths:'Resuelve solicitudes con actitud de servicio.',opportunities:'Estandarizar respuestas y seguimiento a casos.',weaknesses:'Los tiempos de respuesta son variables ante picos de demanda.',threats:'La acumulación de casos podría afectar la experiencia del colaborador.',leaderSummary:'La atención es eficaz, pero debe consolidar controles de seguimiento.',improvementPlan:'Implementar bitácora de atención, SLA y revisión semanal.',continuity:'Impacto alto; documentar protocolos y capacitar un reemplazo.'}
+};
+function demoRemarks(r){
+  return sampleRemarks[r.id]||{
+    strengths:'Demuestra compromiso con sus responsabilidades y el equipo.',
+    opportunities:'Fortalecer la planeación y el seguimiento de entregables.',
+    weaknesses:'Se requiere mayor documentación de actividades.',
+    threats:'La concentración de conocimiento representa una vulnerabilidad operativa.',
+    leaderSummary:r.notes,
+    improvementPlan:'Definir acciones, responsable y fecha compromiso.',
+    continuity:'Impacto por evaluar; validar cobertura y conocimiento transferible.'
+  };
+}
+function remark(label,value){return '<div class="edd-remark"><span>'+esc(label)+'</span><p>'+esc(value||'Sin comentario registrado')+'</p></div>'}
+
 const style=`
 #eddHierarchyDemo{font-family:inherit;margin:0 0 24px;color:#183a60}
 #eddHierarchyDemo *{box-sizing:border-box}
@@ -77,6 +99,16 @@ const style=`
 #eddHierarchyDemo .edd-cell{font-size:10px;border:1px solid #d7e6f6;border-radius:7px;padding:9px 5px;text-align:center;color:#718ba5;background:white}
 #eddHierarchyDemo .edd-cell.on{background:#dcf1e8;border:2px solid #278965;color:#166143;font-weight:800}
 #eddHierarchyDemo .edd-foot{color:#7a8da3;font-size:11px;line-height:1.5;margin-top:14px}
+#eddHierarchyDemo .edd-commentary-heading{font-size:14px;color:#103c69;margin:19px 0 5px}
+#eddHierarchyDemo .edd-commentary-note{font-size:11px;color:#7387a1;margin:0 0 12px}
+#eddHierarchyDemo .edd-remarks-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#eddHierarchyDemo .edd-remark{background:#fff;border:1px solid #dbe7f6;border-radius:10px;padding:12px;min-width:0}
+#eddHierarchyDemo .edd-remark span{font-size:11px;text-transform:uppercase;font-weight:800;letter-spacing:.045em;color:#245e99;display:block;margin-bottom:5px}
+#eddHierarchyDemo .edd-remark p{font-size:12px;line-height:1.5;color:#374f6b;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#eddHierarchyDemo .edd-remark-wide{grid-column:1/-1}
+#eddHierarchyDemo .edd-remark-safety{border-left:3px solid #cc973e}
+@media(max-width:640px){#eddHierarchyDemo .edd-remarks-grid{grid-template-columns:1fr}}
+
 @media(max-width:900px){#eddHierarchyDemo .edd-grid,#eddHierarchyDemo .edd-hierarchy-explainer{grid-template-columns:1fr}}
 `;
 function current(){return examples[activeProfile]||examples.general}
@@ -112,14 +144,25 @@ function showPerson(){const root=document.getElementById('eddHierarchyDemo');if(
  root.querySelectorAll('[data-person]').forEach(el=>{el.style.opacity=el.dataset.person===selectedPerson?'1':'.8'});
  if(!r){div.innerHTML='';return}
  const n=quad(r.a,r.p);const sequence=[3,6,9,2,5,8,1,4,7];
+ const remarks=demoRemarks(r);
  div.innerHTML=`<div class="edd-detail"><h4>Expediente: ${esc(r.name)} · evaluado por ${esc(r.manager)}</h4>
  <p><b>${esc(r.state)}</b> · Comparación entre percepción personal y evaluación del responsable. Calificaciones ilustrativas.</p>
  <div class="edd-bars">
  ${[['Autoevaluación',r.auto],['Evaluación líder',r.leader],['Actitud',r.a],['Desempeño',r.p]].map(([name,v])=>`<div class="edd-bar"><label>${name}</label><div class="edd-track"><div class="edd-fill" style="width:${v*20}%"></div></div><strong>${fmt(v)}</strong></div>`).join('')}
  </div><h4>9-Box según evaluación del responsable: cuadrante ${n} · ${labelQ(n)}</h4>
  <div class="edd-9box">${sequence.map(x=>`<div class="edd-cell ${x===n?'on':''}">${x} · ${labelQ(x)}</div>`).join('')}</div>
- <p><strong>Comentario ilustrativo del líder:</strong> ${esc(r.notes)}</p>
- <p><strong>Vista productiva propuesta:</strong> respuestas por competencia (A1–A5, B1–B5), brechas, objetivos, comentarios, FODA y resultado calibrado — solo lectura, sin facultad para recalificar o editar expedientes ajenos.</p></div>`;
+ <h4 class="edd-commentary-heading">Comentarios y observaciones de la evaluación</h4>
+ <p class="edd-commentary-note">Contenido de ejemplo para validar el diseño. No son comentarios capturados por Jessica, Israel ni ningún líder real.</p>
+ <div class="edd-remarks-grid">
+ ${remark('Fortalezas',remarks.strengths)}
+ ${remark('Oportunidades de desarrollo',remarks.opportunities)}
+ ${remark('Debilidades o brechas',remarks.weaknesses)}
+ ${remark('Amenazas o riesgos',remarks.threats)}
+ <div class="edd-remark-wide">${remark('Comentario general del líder',remarks.leaderSummary)}</div>
+ <div class="edd-remark-wide">${remark('Plan de mejora y desarrollo',remarks.improvementPlan)}</div>
+ <div class="edd-remark-wide edd-remark-safety">${remark('Impacto si la persona deja la empresa / continuidad',remarks.continuity)}</div>
+ </div>
+ <p><strong>Vista productiva prevista:</strong> comentarios exactos registrados en Airtable mediante el backend jerárquico autorizado, incluyendo notas por competencia, FODA, objetivos y continuidad. Consulta de solo lectura.</p></div>`;
 }
 function visible(){const auth=window.EDDAuth;const session=auth&&auth.getSession&&auth.getSession();const hash=location.hash||'';return !!session && (hash.startsWith('#/lider/dashboard')||hash.startsWith('#/lider/mi-area')) && !!document.querySelector('#app-root .backend-live-section');}
 function mount(){const old=document.getElementById('eddHierarchyDemo');if(!visible()){if(old)old.remove();return}
