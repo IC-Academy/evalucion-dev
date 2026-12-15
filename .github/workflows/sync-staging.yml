@@ -1,16 +1,29 @@
 name: Sync EDD staging
 
+# Protegido el 2026-12-15 (EDD 360 V2.0, Fase 1A).
+# - Solo manual y con confirmación: antes se disparaba también al editar este archivo.
+# - Sin --delete: nunca elimina archivos que existan solo en staging.
+# - Los archivos del módulo 360 no se sobrescriben.
+# - Se detiene si la rama de origen no contiene el módulo 360 vigente.
+
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - ".github/workflows/sync-staging.yml"
+    inputs:
+      confirm:
+        description: "Escribe SYNC para confirmar. Sobrescribe en staging los archivos que también existan en el origen."
+        required: true
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: sync-staging
+  cancel-in-progress: false
+
 jobs:
   sync:
+    if: ${{ inputs.confirm == 'SYNC' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source EDD dev branch
@@ -28,16 +41,31 @@ jobs:
           path: staging
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify source contains the current 360 module
+        run: |
+          for f in 360-live.html js/360-api-live.js js/360-entry-v52.js; do
+            if [ ! -f "source/$f" ]; then
+              echo "::error::El origen no contiene $f. Sincronización cancelada para proteger staging."
+              exit 1
+            fi
+          done
+
       - name: Sync source into staging
         run: |
-          rsync -a --delete \
+          find staging -type f -not -path "staging/.git/*" | sort > /tmp/before.txt
+          rsync -a \
             --exclude ".git/" \
             --exclude ".github/" \
+            --exclude "/CNAME" \
+            --exclude "/360-*.html" \
+            --exclude "/js/360-*.js" \
+            --exclude "/css/360-*.css" \
+            --exclude "/docs/360-*.md" \
             source/ staging/
-          mkdir -p staging/.github/workflows
-          cp "$GITHUB_WORKSPACE/staging/.github/workflows/sync-staging.yml" /tmp/sync-staging.yml || true
-          if [ -f /tmp/sync-staging.yml ]; then
-            cp /tmp/sync-staging.yml staging/.github/workflows/sync-staging.yml
+          find staging -type f -not -path "staging/.git/*" | sort > /tmp/after.txt
+          if [ -n "$(comm -23 /tmp/before.txt /tmp/after.txt)" ]; then
+            echo "::error::La sincronización eliminaría archivos de staging. Cancelada."
+            exit 1
           fi
 
       - name: Commit and push
