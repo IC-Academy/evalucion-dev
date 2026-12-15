@@ -1,5 +1,7 @@
 # EDD 360° — Backend DEV Contract
 
+> **Documento histórico.** La regla vigente es 4 evaluaciones emitidas y 4 recibidas por participante, no 3. Para la API administrativa y la confidencialidad, ver `docs/360-v2-contratos.md`.
+
 ## Entorno
 
 - Git branch: `dev/360-module`
@@ -17,7 +19,7 @@
 - El backend debe excluir siempre el **área propia del evaluador**.
 - El backend debe balancear las asignaciones para que todos los Líderes/Gerentes evaluados reciban una cantidad equivalente de evaluaciones.
 - Una evaluación finalizada no puede volver a abrirse ni modificarse.
-- Resultados del líder muestran identidad del evaluador y comentarios.
+- Resultados del líder: los evaluadores son confidenciales; se muestran comentarios sin identidad y solo con 3 o más evaluaciones.
 - Fuentes del resultado personal: Autoevaluación, Jefe directo y Clientes internos.
 - Escala:
   - 1 Necesita mejorar
@@ -303,7 +305,14 @@ Debe devolver:
 }
 ```
 
-No anonimizar evaluadores en esta versión aprobada.
+**Confidencialidad (vigente desde Fase 1 V2, 15-dic-2026).** Sustituye a la regla anterior de mostrar la identidad del evaluador.
+
+- El resultado personal nunca incluye nombre, número, área de origen ni ID de asignación del evaluador.
+- Mínimo 3 evaluaciones válidas: 0 = sin resultados; 1–2 = solo cobertura y mensaje; 3 = resultado parcial; 4 = completo.
+- Por debajo del mínimo el backend no envía puntuaciones, dimensiones, reactivos ni comentarios.
+- Los comentarios se ordenan sin relación entre preguntas, para no vincularlos con una misma persona.
+
+El ejemplo anterior con `evaluatorName`, `evaluatorEmployeeNumber` y `evaluatorArea` queda obsoleto. El contrato vigente está en `docs/360-v2-contratos.md`.
 
 ## Cálculo
 
