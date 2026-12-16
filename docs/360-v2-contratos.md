@@ -62,6 +62,10 @@ Nunca incluye calificaciones ni comentarios. Es información reservada a adminis
 
 ## GET /360/results/me?campaignId=… (umbral de confidencialidad)
 
+Publicado el 16-dic-2026. Una evaluación es válida si su asignación está `completed` y sus 12 calificaciones están `submitted` con valor entero de 1 a 5. Se cuentan evaluadores distintos: si uno aparece dos veces, solo cuenta la más reciente, y la autoevaluación no suma para el mínimo.
+
+`sources` y `feedback[].source` son `null` cuando algún grupo de origen tiene menos de 3 evaluaciones, para que no se pueda deducir una calificación individual.
+
 Con 3 o más evaluaciones válidas conserva todos los campos actuales y agrega `restricted: false`, `resultStatus` (`partial|complete`), `receivedEvaluations`, `expectedEvaluations`, `coveragePct` y `threshold`.
 
 Con menos de 3:
