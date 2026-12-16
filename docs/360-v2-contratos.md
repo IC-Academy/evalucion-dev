@@ -88,3 +88,10 @@ Con menos de 3:
 ```
 
 Con 0 evaluaciones, `resultStatus` es `no_results`. `released: false` hace que las interfaces anteriores muestren su pantalla de resultados no disponibles en lugar de 0.00.
+
+## Resultados para administradores (decisión del 16-dic-2026)
+
+- Los administradores autorizados pueden consultar calificaciones individuales y por área aunque haya menos de 3 evaluaciones recibidas. `GET /360/admin/results` no cambia.
+- El mínimo de 3 evaluadores distintos aplica a lo que ve el participante en `GET /360/results/me`.
+- La interfaz administrativa debe marcar como **preliminar, con cobertura insuficiente** todo resultado individual con menos de 3 evaluaciones. El módulo V2 todavía no muestra calificaciones; la regla se aplica al construir la sección Resultados.
+- La identidad de los evaluadores se reserva a operaciones administrativas justificadas. No debe aparecer junto a calificaciones ni comentarios.

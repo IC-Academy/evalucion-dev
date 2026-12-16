@@ -20,6 +20,8 @@
   const ASSIGN = { completed: 'Completada', draft: 'Borrador', pending: 'Pendiente' };
   const REASON = { status_excluded: 'Excluido en la campaña', email_domain_not_allowed: 'Correo fuera de @intercon.com.mx', not_evaluable: 'No puede ser evaluado', missing_area: 'Sin área 360', missing_employee_number: 'Sin número de empleado' };
   const NAV = [['dashboard', 'Dashboard', 1], ['seguimiento', 'Seguimiento', 1], ['resultados', 'Resultados', 0], ['participantes', 'Participantes', 1], ['asignaciones', 'Asignaciones', 1], ['ciclos', 'Ciclos', 0], ['auditoria', 'Auditoría', 0], ['configuracion', 'Configuración', 0]];
+  // Los administradores sí consultan estos resultados; el mínimo de 3 aplica a lo que ve el participante.
+  const ALERT_TEXT = { below_confidentiality_threshold: 'Participantes con cobertura insuficiente (menos de 3 evaluaciones): su resultado es preliminar y no se muestra al participante.' };
   const badge = (k, map) => `<span class="badge b-${esc(k)}">${esc(map[k] || k)}</span>`;
 
   const S = { campaigns: [], id: null, cache: {}, seq: 0, updated: null, tables: {}, lastFocus: null };
@@ -115,7 +117,7 @@
     const total = parts.reduce((s, x) => s + x[1], 0);
     const covTotal = d.coverage.reduce((s, c) => s + c.participants, 0);
     v.innerHTML = `<div class="kpis">${kpi('Participantes', val(k.participants))}${kpi('Asignadas', val(k.assigned))}${kpi('Completadas', val(k.completed))}${kpi('Pendientes', val(k.pending), has(k.draft) ? `${k.draft} en borrador` : '')}${kpi('Avance', pct(k.progressPct))}</div>
-    ${d.alerts.length ? `<section class="card alerts" aria-label="Alertas"><h2>Alertas</h2><ul>${d.alerts.map(x => `<li class="${x.severity === 'critical' ? 'crit' : 'warn'}"><b>${has(x.count) ? x.count : '!'}</b><span>${esc(x.message)}</span></li>`).join('')}</ul></section>` : ''}
+    ${d.alerts.length ? `<section class="card alerts" aria-label="Alertas"><h2>Alertas</h2><ul>${d.alerts.map(x => `<li class="${x.severity === 'critical' ? 'crit' : 'warn'}"><b>${has(x.count) ? x.count : '!'}</b><span>${esc(ALERT_TEXT[x.code] || x.message)}</span></li>`).join('')}</ul></section>` : ''}
     <section class="card"><h2>Avance de la campaña</h2><div class="track big"><i style="width:${Number(k.progressPct) || 0}%"></i></div><p class="note">${has(a) ? `${k.completed} de ${a} evaluaciones completadas` : 'La campaña no tiene asignaciones generadas.'}</p></section>
     <div class="grid2">
       <div class="colstack"><section class="card"><h2>Cumplimiento de los participantes</h2>${total ? `<div class="stack" role="img" aria-label="${parts.map(x => PERSON[x[0]] + ': ' + x[1]).join(', ')}">${parts.filter(x => x[1]).map(x => `<i class="s-${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>` : ''}<ul class="legend">${parts.map(x => `<li><i class="s-${x[0]}"></i><span>${PERSON[x[0]]}</span><b>${x[1]}</b></li>`).join('')}</ul></section>
