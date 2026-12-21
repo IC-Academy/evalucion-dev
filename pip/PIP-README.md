@@ -19,7 +19,7 @@ Prototipo ejecutable con datos ficticios, estados en memoria y reloj de prueba. 
 5. PIP_NotificationOutbox: uniqueKey(caseId,milestone,recipientId,channel), dueDate, status, attempts, lastAttemptAt, sentAt, providerMessageId.
 6. PIP_Audit: eventId, caseId, action, actorId, timestamp, requestId, revision, fieldsChanged. Evitar tokens y texto confidencial en logs.
 
-Claves únicas lógicas: tenant+periodId+evaluationId por expediente; caseId+milestone+goalId por seguimiento. Airtable no garantiza unicidad ni escritura transaccional: serializar escrituras por expediente en un único worker/cola o persistencia con restricción única real; implementar idempotencia y verificar revisión; bloquear registro de objetivos o hito si queda incompleto; notificaciones solo para transiciones confirmadas. No hacer upsert ciego ni emitir mensajes mientras el lote no haya quedado confirmado.
+Claves únicas lógicas: tenant+periodId+employeeId por expediente (uniqueKey; un solo PIP por colaborador y periodo); caseId+milestone+goalId por seguimiento. Airtable no garantiza unicidad ni escritura transaccional: serializar escrituras por expediente en un único worker/cola o persistencia con restricción única real; implementar idempotencia y verificar revisión; bloquear registro de objetivos o hito si queda incompleto; notificaciones solo para transiciones confirmadas. No hacer upsert ciego ni emitir mensajes mientras el lote no haya quedado confirmado.
 
 ## Contrato backend n8n STG
 Todas las rutas usan sesión EDD verificada del servidor (token, vigencia, tenant y STG), permisos DO explícitos, asignación directa activa comprobada contra la fuente y controles de propiedad en cada solicitud. Nunca aceptar actorId, role, quadrant, leaderId, fechas, correos ni tenant desde el cuerpo como autoridad. Credenciales permanecen en n8n. Solo se devuelven datos mínimos; sin datos de otros líderes. Usar prefijo aislado `/pip/stg` y lista de orígenes CORS de staging. Respuestas `{ok:true,data:{...}}` o `{ok:false,error:{code,message}}`; 401 sesión inválida, 403 rol/propiedad, 404 no encontrado, 409 conflicto/versión, 422 validación o transición.
@@ -48,3 +48,11 @@ Importar el cliente central existente EDDApi.apiRequest de js/api.js. Implementa
 - Descargar evidencia ajena: 403; validar MIME, tamaño y almacenamiento privado.
 
 Prueba local: `node pip-test.cjs`. Abrir `pip-demo.html` para recorrer DO → líder → avances → DO. Seleccionar fecha inicial y avanzar manualmente 15 y 30 días. Al recargar se restablece toda la simulación.
+
+
+## Backend STG implementado (esta rama)
+- `pip/backend/stages/*.js`: lógica del motor (sesión México por hash de token → rol → permisos/propiedad → elegibilidad Q1 desde `Actitud/Desempeño (backend)` <60 en ambos ejes, resultado `released|closed`, sin registros de prueba → escrituras idempotentes con `requestId`, revisión optimista y auditoría).
+- `pip/backend/build-compact.cjs` genera el workflow motor (sub-workflow n8n); cada endpoint `/pip/stg/*` es un workflow delgado que lo invoca.
+- Base Airtable aislada **PIP DEV — EDD México (STG)** (`app0xK1xwZ0VjGvsJ`). No se escribe en tablas EDD.
+- Pruebas: `node pip/backend/engine.test.cjs` (21) y `node pip/backend/sched.test.cjs` (4), ejecutan el código real de los nodos contra un Airtable en memoria (`harness.cjs`).
+- STG: notificaciones solo a la lista de prueba; destinatarios reales quedan `blocked_stg`.
