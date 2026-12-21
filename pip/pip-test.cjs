@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');const C=require('./pip-core.js');
+const e={id:'TEST-1',employeeId:'TEST',name:'Ejemplo',area:'Pruebas',position:'Analista',leaderId:'L1',leaderName:'Líder A',quadrant:1,resultState:'released',competencies:[{code:'A1',name:'Compromiso',score:2}]};
+const d={role:'do',id:'D1'},l={role:'leader',id:'L1'},other={role:'leader',id:'L2'},emp={role:'employee',id:'TEST'};
+let tests=0;function test(name,fn){fn();tests++;console.log('PASS',name);}
+test('only Black Spot released or closed',()=>{for(let i=2;i<=9;i++)assert(!C.eligible({...e,quadrant:i}));assert(!C.eligible({...e,resultState:'submitted'}));assert(C.eligible(e));assert(C.eligible({...e,resultState:'closed'}));});
+test('only DO activates',()=>{assert.throws(()=>C.activate(l,e,'2026-12-21'));assert.throws(()=>C.activate(d,{...e,quadrant:2},'2026-12-21'));});
+let p=C.activate(d,e,'2026-12-21');
+const goals=[{competency:'A1',objective:'Completar reporte semanal',indicator:'Entregas a tiempo',baseline:'50%',target:'100%',action:'Revisar pendientes diariamente'}];
+test('no clock until direct leader registers SMART goals',()=>{assert.equal(p.startedOn,null);assert.throws(()=>C.registerGoals(other,p,goals,'2026-12-26'));assert.throws(()=>C.registerGoals(emp,p,goals,'2026-12-26'));assert.throws(()=>C.registerGoals(d,p,goals,'2026-12-26'));assert.throws(()=>C.registerGoals(l,p,[{...goals[0],target:''}],'2026-12-26'));p=C.registerGoals(l,p,goals,'2026-12-26');assert.equal(p.due15,'2027-01-10');assert.equal(p.due30,'2027-01-25');assert.throws(()=>C.registerGoals(l,p,goals,'2026-12-27'));});
+let entry=[{goalId:'G1',actual:'80%',evidence:'Registro de reporte 01',notes:'Cumplimiento parcial',outcome:'partial'}];
+test('15-day gate and ownership',()=>{assert.throws(()=>C.saveReview(l,p,15,entry,'2027-01-09'));assert.throws(()=>C.saveReview(other,p,15,entry,'2027-01-10'));assert.throws(()=>C.saveReview(l,p,15,[{...entry[0],evidence:''}],'2027-01-10'));p=C.saveReview(l,p,15,entry,'2027-01-10');assert.equal(p.reviews[15].completedOn,'2027-01-10');assert.throws(()=>C.saveReview(l,p,15,entry,'2027-01-11'));});
+test('30-day closure then DO validation',()=>{assert.throws(()=>C.close(d,p,'improved','Con evidencia','2027-01-10'));assert.throws(()=>C.saveReview(l,p,30,entry,'2027-01-24'));p=C.saveReview(l,p,30,entry,'2027-01-25');assert.equal(p.status,'awaiting_do');assert.throws(()=>C.close(l,p,'improved','Con evidencia','2027-01-25'));p=C.close(d,p,'continue_monitoring','Revisar siguiente periodo','2027-01-26');assert.equal(p.status,'closed');});
+test('role restriction and overdue',()=>{assert(!C.allowed(emp,p));assert(!C.allowed(other,p));assert(C.allowed(d,p));assert(C.allowed(l,p));assert.equal(C.milestones(p,'2027-01-26')[0].state,'completed');});
+console.log(tests+' test groups passed.');
