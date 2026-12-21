@@ -22,9 +22,9 @@ if(!S.done){
   const fl=qy.leader?String(qy.leader):null,fa=qy.area?String(qy.area):null,fs=qy.status?String(qy.status):null,fe=qy.employee?String(qy.employee).toLowerCase().slice(0,60):null;
   const keep=c=>(!fl||c.leaderId===fl)&&(!fa||c.area===fa)&&(!fs||c.status===fs)&&(!fe||String(c.employeeId).toLowerCase().includes(fe)||String(c.employeeName||'').toLowerCase().includes(fe));
   const cl=out.filter(keep),cd=cands.filter(keep);
-  const dash=(x,y)=>{const cn=st=>x.filter(c=>c.status===st).length,mm=x.flatMap(c=>c.milestones);return {totalBlackSpot:x.length+y.length,pendingEnable:y.length,awaitingGoals:cn('awaiting_goals'),active:cn('active'),dueSoon:mm.filter(m=>m.dueSoon).length,overdue:mm.filter(m=>m.state==='overdue').length,awaitingValidation:cn('awaiting_do'),closed:cn('closed')};};
+  const dash=(x,y)=>{const cn=st=>x.filter(c=>c.status===st).length,mm=x.filter(c=>c.status!=='cancelled').flatMap(c=>c.milestones);return {totalBlackSpot:x.length+y.length,pendingEnable:y.length,awaitingGoals:cn('awaiting_goals'),active:cn('active'),dueSoon:mm.filter(m=>m.dueSoon).length,overdue:mm.filter(m=>m.state==='overdue').length,awaitingValidation:cn('awaiting_do'),closed:cn('closed'),cancelled:cn('cancelled')};};
   const lm={};out.forEach(c=>{if(c.leaderId)lm[c.leaderId]=c.leaderName||lm[c.leaderId]||c.leaderId;});cands.forEach(c=>{if(c.leaderId&&!lm[c.leaderId])lm[c.leaderId]=c.leaderId;});
-  const facets={areas:[...new Set(out.concat(cands).map(c=>c.area).filter(Boolean))].sort(),leaders:Object.keys(lm).sort().map(id=>({id,name:lm[id]})),statuses:['pending_activation','awaiting_goals','active','awaiting_do','closed']};
+  const facets={areas:[...new Set(out.concat(cands).map(c=>c.area).filter(Boolean))].sort(),leaders:Object.keys(lm).sort().map(id=>({id,name:lm[id]})),statuses:['pending_activation','awaiting_goals','active','awaiting_do','closed','cancelled']};
   const dReal=a.role==='do'?dash(cl.filter(c=>!c.isDemo),cd.filter(c=>!c.isDemo)):null;
   const tc=cl.filter(c=>c.isDemo),tk=cd.filter(c=>c.isDemo);
   const dTest=(a.role==='do'&&(tc.length||tk.length))?dash(tc,tk):null;
