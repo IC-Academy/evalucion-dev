@@ -2,7 +2,8 @@ const S=$('P1').first().json.state;const r=$input.all().map(i=>i.json);
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params;
 if(!S.done){const e=recs(r[0])[0];const ef=e?F(e):null;
  if(!ef||ef['Estatus empleado']!=='Activo')S.done=er(401,'unauthorized','Sesión no válida.');
- else{const role=ef['Rol plataforma']==='Administrador'?'do':((ef['Puede evaluar']||ef['Rol plataforma']==='Líder')?'leader':'employee');
+ else{const baseRole=ef['Rol plataforma']==='Administrador'?'do':((ef['Puede evaluar']||ef['Rol plataforma']==='Líder')?'leader':'employee');
+  const ta=recs(r[1])[0];const role=(ENV==='STG'&&ef['Registro de prueba']&&ta&&['do','leader'].includes(F(ta).role))?F(ta).role:baseRole;
   S.actor={id:String(ef['Número de empleado']),name:ef['Nombre completo']||'',email:ef['Correo corporativo']||'',role,isTest:!!ef['Registro de prueba']};
   if(role==='employee')S.done=er(403,'forbidden','Sin acceso al módulo PIP.');}}
 const DOONLY=['activate','close'],LEADONLY=['goals','reviews','evidenceUpload'];
@@ -17,12 +18,15 @@ let qs=[];S.idx={};
 if(!S.done){const a=S.actor;
  const reqAud=()=>{S.idx.aud=qs.length;qs.push(G(PIP,T.aud,{filterByFormula:"AND({requestId}='"+esc(b.requestId)+"',{action}='"+R+"',{result}='ok')",maxRecords:1}));};
  const byCase=()=>{const c="{caseId}='"+esc(p.id)+"'";S.idx.case=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:c,maxRecords:1}));S.idx.goals=qs.length;qs.push(G(PIP,T.goals,{filterByFormula:c,pageSize:20}));S.idx.rev=qs.length;qs.push(G(PIP,T.rev,{filterByFormula:c,pageSize:50}));S.idx.evd=qs.length;qs.push(G(PIP,T.evd,{filterByFormula:c,pageSize:100}));};
- if(R==='me'){if(a.role==='leader'){S.idx.cases=0;qs.push(G(PIP,T.cases,{filterByFormula:"AND({leaderId}='"+esc(a.id)+"',{status}!='',NOT({isDemo}))",maxRecords:1,'fields[]':['caseId']}));}}
+ if(R==='me'){if(a.role==='leader'){S.idx.cases=0;qs.push(G(PIP,T.cases,{filterByFormula:"AND({leaderId}='"+esc(a.id)+"',{status}!='')",maxRecords:1,'fields[]':['caseId']}));}}
  else if(R==='list'){S.idx.cases=qs.length;
-  if(a.role==='do'){qs.push(G(PIP,T.cases,{pageSize:100}));S.idx.cand=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({Tipo}='Líder',OR({Estado general del proceso}='released',{Estado general del proceso}='closed'),{Actitud (backend)}>0,{Desempeño (backend)}>0,{Actitud (backend)}<60,{Desempeño (backend)}<60,NOT({Registro de prueba}))",pageSize:100}));}
+  if(a.role==='do'){qs.push(G(PIP,T.cases,{pageSize:100}));S.idx.cand=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({Tipo}='Líder',{Actitud (backend)}>0,{Desempeño (backend)}>0,{Actitud (backend)}<60,{Desempeño (backend)}<60,NOT({Registro de prueba}))",pageSize:100}));
+   if(String(S.ctx.query.includeDemo||'')==='1'){S.idx.fixList=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"{active}",pageSize:100}));}}
   else qs.push(G(PIP,T.cases,{filterByFormula:"{leaderId}='"+esc(a.id)+"'",pageSize:100}));}
  else if(R==='detail'||R==='close'||R==='goals'||R==='reviews'||R==='evidenceUpload'){byCase();if(POSTR.includes(R))reqAud();}
- else if(R==='activate'){reqAud();S.idx.ev=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({ID Evaluación}='"+esc(b.evaluationId)+"',{Tipo}='Líder')",maxRecords:1}));}
+ else if(R==='activate'){reqAud();
+  if(b.allowDemo&&ENV==='STG'){S.idx.fix=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"AND({evaluationId}='"+esc(b.evaluationId)+"',{active})",maxRecords:1}));}
+  else{S.idx.ev=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({ID Evaluación}='"+esc(b.evaluationId)+"',{Tipo}='Líder')",maxRecords:1}));}}
  else if(R==='evidenceDownload'){S.idx.evd=0;qs.push(G(PIP,T.evd,{filterByFormula:"{evidenceId}='"+esc(p.id)+"'",maxRecords:1}));}
  else S.done=er(404,'not_found','Ruta no encontrada.');}
 if(!qs.length)qs=[NOOP()];

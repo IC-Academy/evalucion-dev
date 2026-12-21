@@ -1,5 +1,6 @@
 const S=$('P3').first().json.state;const r=$input.all().map(i=>i.json);
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params,qy=S.ctx.query,I=S.idx,B=S.idxB||{},A=S.A||[],a=S.actor,td=S.today;
+const tdc=c=>c.isDemo?addD(td,Number(c.clockOffset||0)):td;
 let W=[];S.resp=null;
 const nz=v=>String(v==null?'':v).trim();
 const forbid=()=>{S.done=er(403,'forbidden','No tienes acceso a este expediente.');};
@@ -11,11 +12,13 @@ if(!S.done){
  else if(R==='list'){
   const inc=String(qy.includeDemo||'')==='1';
   let cs=recs(A[I.cases]).map(x=>caseView(x));if(!inc)cs=cs.filter(c=>!c.isDemo);
-  const revs=recs(r[B.rev]);const out=cs.map(c=>Object.assign(c,{milestones:msOf(c,revs.filter(x=>F(x).caseId===c.caseId),td)}));
+  const revs=recs(r[B.rev]);const out=cs.map(c=>Object.assign(c,{milestones:msOf(c,revs.filter(x=>F(x).caseId===c.caseId),tdc(c))}));
   let cands=[];
   if(a.role==='do'){const emps={};recs(r[B.emp]).forEach(x=>{emps[String(F(x)['Número de empleado'])]=F(x);});const asg={};recs(r[B.asg]).forEach(x=>{asg[String(F(x)['Número de empleado'])+'|'+F(x)['Periodo']]=F(x);});
    cands=recs(A[I.cand]).map(x=>F(x)).map(e=>{const id=String(e['Número de empleado (colaborador)']),per=String(e['Periodo']);const em=emps[id]||{};const ag=asg[id+'|'+per]||{};return {evaluationId:e['ID Evaluación'],employeeId:id,employeeName:em['Nombre completo']||'',area:em['Área']||'',position:em['Puesto']||'',periodId:per,leaderId:ag['Número de líder']?String(ag['Número de líder']):null,quadrant:1,status:'pending_activation'};})
-    .filter(c=>!out.some(o=>o.employeeId===c.employeeId&&o.periodId===c.periodId));}
+    .filter(c=>{const sk=new Set(recs(r[B.self]).map(x=>String(F(x)['Número de empleado (colaborador)'])+'|'+F(x)['Periodo']));return sk.has(c.employeeId+'|'+c.periodId);});
+   if(I.fixList!==undefined)recs(A[I.fixList]).map(x=>F(x)).filter(f=>['released','closed'].includes(f.processState)&&Number(f.attitudePct)>0&&Number(f.performancePct)>0&&Number(f.attitudePct)<60&&Number(f.performancePct)<60).forEach(f=>cands.push({evaluationId:f.evaluationId,employeeId:String(f.employeeId),employeeName:f.employeeName||'',area:f.area||'',position:f.position||'',periodId:String(f.periodId),leaderId:f.leaderId?String(f.leaderId):null,quadrant:1,status:'pending_activation',isDemo:true}));
+   cands=cands.filter(c=>!out.some(o=>o.employeeId===c.employeeId&&o.periodId===c.periodId));}
   const fl=qy.leader?String(qy.leader):null,fa=qy.area?String(qy.area):null,fs=qy.status?String(qy.status):null;
   const keep=c=>(!fl||c.leaderId===fl)&&(!fa||c.area===fa)&&(!fs||c.status===fs);
   const cl=out.filter(keep),cd=cands.filter(keep);
@@ -27,7 +30,7 @@ if(!S.done){
   const cr=recs(A[I.case])[0];
   if(!cr)S.done=er(404,'not_found','Expediente no encontrado.');
   else if(!canSee(S,cr))forbid();
-  else{const c=caseView(cr);const goals=recs(A[I.goals]).map(x=>F(x)).sort((x,y)=>String(x.goalId).localeCompare(String(y.goalId)));const revs=recs(A[I.rev]);const evdAll=recs(A[I.evd]);const evd=evdAll.filter(x=>F(x).status==='active');const isL=a.role==='leader',isDO=a.role==='do';
+  else{const c=caseView(cr);const td=tdc(c);const goals=recs(A[I.goals]).map(x=>F(x)).sort((x,y)=>String(x.goalId).localeCompare(String(y.goalId)));const revs=recs(A[I.rev]);const evdAll=recs(A[I.evd]);const evd=evdAll.filter(x=>F(x).status==='active');const isL=a.role==='leader',isDO=a.role==='do';
    const mil=msOf(c,revs,td);const d15=mil[0].state==='completed',d30=mil[1].state==='completed';
    if(R==='detail'){
     const rv=n=>revs.filter(x=>String(F(x).milestone)===String(n)).map(x=>({goalId:F(x).goalId,actual:F(x).actual,progressPct:F(x).progressPct,outcome:F(x).outcome,evidenceIds:F(x).evidenceIds,notes:F(x).notes,correctiveActions:F(x).correctiveActions||'',conclusion:F(x).conclusion||'',completedBy:F(x).completedBy,completedAt:F(x).completedAt,overdue:!!F(x).overdue}));
@@ -107,6 +110,11 @@ if(!S.done){
  else if(R==='activate'){
   const ex=recs(r[B.cases]);
   if(ex.length)S.done=er(409,'duplicate','Ya existe un expediente PIP para este colaborador y periodo.');
+  else if(S.ev.fix){const ff=S.ev.fix,ev=S.ev,cid='PIP-'+ev.emp+'-'+ev.per.replace(/[^A-Za-z0-9]/g,'');let snap=[];try{snap=JSON.parse(ff.competencies||'[]');}catch(e){}
+   W.push(POSTq(T.cases,[{caseId:cid,uniqueKey:TEN+'|'+ev.per+'|'+ev.emp,tenant:TEN,periodId:ev.per,evaluationId:ev.id,employeeId:ev.emp,employeeName:ff.employeeName||'',area:ff.area||'',position:ff.position||'',leaderId:String(ff.leaderId||''),leaderName:ff.leaderName||'',quadrantSnapshot:1,evaluationReleaseState:ev.st,competencySnapshot:JSON.stringify(snap),status:'awaiting_goals',activatedBy:a.id,activatedAt:S.nowIso,isDemo:true,testClockOffsetDays:0,revision:1}]));
+   W.push(audit(S,'activate',cid,'ok','case','Habilitado (sintético STG) desde '+ev.id,1));
+   S.resp=ok(201,{caseId:cid,status:'awaiting_goals',startDate:null,message:'Expediente habilitado. El contador inicia cuando el líder confirme los objetivos.'});S.newCase=cid;S.uk=TEN+'|'+ev.per+'|'+ev.emp;}
+  else if(!(recs(r[B.self])[0]&&['released','closed'].includes(F(recs(r[B.self])[0])['Estado general del proceso'])))S.done=er(422,'not_eligible','La evaluación no tiene resultado liberado o cerrado.');
   else{const em=recs(r[B.emp])[0],ag=recs(r[B.asg]),ld=recs(r[B.ldr])[0];
    const leaders=[...new Set(ag.map(x=>String(F(x)['Número de líder'])))];
    if(!em||F(em)['Estatus empleado']!=='Activo')S.done=er(422,'not_eligible','Colaborador no activo.');
@@ -117,7 +125,7 @@ if(!S.done){
     let low=sc.filter(x=>x.score<=2);if(low.length<1)low=sc.slice(0,5);
     const snap=low.slice(0,8).map(x=>({code:x.code,name:cat[x.code]||x.code,score:x.score,section:x.section}));
     const ev=S.ev,cid='PIP-'+ev.emp+'-'+ev.per.replace(/[^A-Za-z0-9]/g,'');
-    W.push(POSTq(T.cases,[{caseId:cid,uniqueKey:TEN+'|'+ev.per+'|'+ev.emp,tenant:TEN,periodId:ev.per,evaluationId:ev.id,employeeId:ev.emp,employeeName:ef['Nombre completo']||'',area:ef['Área']||'',position:ef['Puesto']||'',leaderId:lid,leaderName:lname,quadrantSnapshot:1,evaluationReleaseState:ev.st,competencySnapshot:JSON.stringify(snap),status:'awaiting_goals',activatedBy:a.id,activatedAt:S.nowIso,isDemo:!!(ev.demo||ef['Registro de prueba']),revision:1}]));
+    W.push(POSTq(T.cases,[{caseId:cid,uniqueKey:TEN+'|'+ev.per+'|'+ev.emp,tenant:TEN,periodId:ev.per,evaluationId:ev.id,employeeId:ev.emp,employeeName:ef['Nombre completo']||'',area:ef['Área']||'',position:ef['Puesto']||'',leaderId:lid,leaderName:lname,quadrantSnapshot:1,evaluationReleaseState:F(recs(r[B.self])[0])['Estado general del proceso'],competencySnapshot:JSON.stringify(snap),status:'awaiting_goals',activatedBy:a.id,activatedAt:S.nowIso,isDemo:false,revision:1}]));
     W.push(audit(S,'activate',cid,'ok','case','Habilitado desde '+ev.id,1));
     S.resp=ok(201,{caseId:cid,status:'awaiting_goals',startDate:null,message:'Expediente habilitado. El contador inicia cuando el líder confirme los objetivos.'});S.newCase=cid;S.uk=TEN+'|'+ev.per+'|'+ev.emp;}}}
  else if(R==='evidenceDownload'){
