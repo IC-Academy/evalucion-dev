@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path');const sh=require('./build-sdk.cjs').shake;const d=path.join(__dirname,'stages');
+const tl=s=>s.replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$\{/g,'\\${');
+const rd=f=>sh(fs.readFileSync(path.join(d,f),'utf8'));
+const code=(n,f,x)=>`const ${n} = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: '${n}', position: [${x},200], parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: \`${tl(rd(f))}\` } } });\n`;
+const gw=(n,x)=>`const ${n} = node({ type: 'n8n-nodes-base.httpRequest', version: 4.2, config: { name: '${n}', position: [${x},200], credentials: cr, parameters: gp } });\n`;
+let o="import { workflow, node, trigger, expr } from '@n8n/workflow-sdk';\nconst cr = { airtableTokenApi: { id: 'BoYM4dyfG4DmBVuV', name: 'Airtable Personal Access Token account' } };\nconst gp = { method: expr('{{ $json.method }}'), url: expr('{{ $json.url }}'), authentication: 'predefinedCredentialType', nodeCredentialType: 'airtableTokenApi', sendBody: true, specifyBody: 'json', jsonBody: expr('{{ JSON.stringify($json.body || {}) }}'), options: { response: { response: { neverError: true } }, timeout: 30000 } };\n";
+o+="const sch = trigger({ type: 'n8n-nodes-base.scheduleTrigger', version: 1.2, config: { name: 'Diario 07:00 CDMX', position: [0,200], parameters: { rule: { interval: [{ field: 'cronExpression', expression: '0 7 * * *' }] } } } });\n";
+o+=code('S0','sched_S0.js',300)+gw('G0',600)+code('S1','sched_S1.js',900)+gw('G1',1200)+code('S2','sched_S2.js',1500)+gw('G2',1800)+code('S3','sched_S3.js',2100);
+o+="const Enviar = node({ type: 'n8n-nodes-base.microsoftOutlook', version: 2, config: { name: 'Enviar prueba (Outlook)', position: [2400,200], onError: 'continueRegularOutput', credentials: { microsoftOutlookOAuth2Api: { id: 'vB8NYUxZUdcUAZ3F', name: 'Evaluacion de desempeño' } }, parameters: { resource: 'message', operation: 'send', toRecipients: expr('{{ $json.to }}'), subject: expr('{{ $json.subject }}'), bodyContent: expr('{{ $json.body }}'), additionalFields: { bodyContentType: 'html' } } } });\n";
+o+=code('S4','sched_S4.js',2700)+gw('G3',3000);
+o+="export default workflow('pip-stg-scheduler', 'PIP STG — Notifications Scheduler')\n  .add(sch).to(S0).to(G0).to(S1).to(G1).to(S2).to(G2).to(S3).to(Enviar).to(S4).to(G3);\n";
+fs.writeFileSync('dist/sched.sdk.ts',o);console.log(o.length);

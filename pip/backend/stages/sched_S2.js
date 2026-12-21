@@ -4,7 +4,8 @@ const revs=S.iR===null?[]:recs(r[S.iR]);const leaders={};if(S.iL!==null)recs(r[S
 const have={};S.outbox.forEach(x=>{have[F(x).uniqueKey]=x;});
 const cre=[],retry=[];
 for(const rec of S.cases){const c=caseView(rec);if(c.status!=='active')continue;const rv=revs.filter(x=>F(x).caseId===c.caseId);
- for(const n of [15,30]){const due=c['due'+n];if(!due||S.today<due)continue;if(rv.some(x=>String(F(x).milestone)===String(n)))continue;if(n===30&&!rv.some(x=>String(F(x).milestone)==='15'))continue;
+ const td=c.isDemo?addD(S.today,Number(c.clockOffset||0)):S.today;
+ for(const n of [15,30]){const due=c['due'+n];if(!due||td<due)continue;if(rv.some(x=>String(F(x).milestone)===String(n)))continue;if(n===30&&!rv.some(x=>String(F(x).milestone)==='15'))continue;
   const L=leaders[String(c.leaderId)]||{};
   const rcp=[{id:String(c.leaderId),role:'leader',email:L['Correo corporativo']||''}].concat(S.admins.map(a=>({id:String(a['Número de empleado']),role:'do',email:a['Correo corporativo']||''})));
   for(const x of rcp){const real=x.email;const demo=c.isDemo;const target=demo?TEST[0]:real;const allowed=!!target&&TEST.includes(target.toLowerCase());
