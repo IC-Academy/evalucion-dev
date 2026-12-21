@@ -33,8 +33,8 @@ function runEngine(at,entrada,stages){const out={};const mk=items=>({all:()=>ite
  // Entrada needs .items
  nodes.Entrada={items:[entrada]};
  const gw=items=>items.map(q=>at.call(q));
- const seq=[['P0','10_P0'],['P1','20_P1'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['P5','60_P5'],['P6','70_P6']];
+ const seq=[['P0','10_P0'],['P1','20_P1'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6']];
  let input=[];
- for(const [n,f] of seq){const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);input=gw(items);}
+ for(const [n,f] of seq){const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);input=(n==='P4')?items:gw(items);}
  const items=st('P7',fs.readFileSync(path.join(dir,'80_P7.js'),'utf8'),input);return items[0];}
 module.exports={FakeAT,runEngine};
