@@ -10,7 +10,7 @@
   g.PIPApi = {
     rid,
     me: () => call('/me').then(d),
-    list: () => call('/cases?includeDemo=1').then(d),
+    list: (f) => call('/cases?includeDemo=1' + Object.keys(f || {}).filter(k => f[k]).map(k => '&' + k + '=' + encodeURIComponent(f[k])).join('')).then(d),
     detail: id => g.EDDApi.apiRequest('/' + W.detail + '/pip/stg/cases/' + encodeURIComponent(id), { suppressSessionExpired: true, timeoutMs: 45000 }).then(d),
     activate: (c, requestId) => call('/cases/activate', { method: 'POST', body: { evaluationId: c.evaluationId, allowDemo: !!c.isDemo, requestId } }).then(d),
     goals: (id, goals, revision, requestId) => wcall(W.goals, '/cases/' + encodeURIComponent(id) + '/goals', { method: 'POST', body: { goals, revision, requestId } }).then(d),

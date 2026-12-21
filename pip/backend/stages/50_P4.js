@@ -19,12 +19,16 @@ if(!S.done){
     .filter(c=>{const sk=new Set(recs(r[B.self]).map(x=>String(F(x)['Número de empleado (colaborador)'])+'|'+F(x)['Periodo']));return sk.has(c.employeeId+'|'+c.periodId);});
    if(I.fixList!==undefined)recs(A[I.fixList]).map(x=>F(x)).filter(f=>['released','closed'].includes(f.processState)&&Number(f.attitudePct)>0&&Number(f.performancePct)>0&&Number(f.attitudePct)<60&&Number(f.performancePct)<60).forEach(f=>cands.push({evaluationId:f.evaluationId,employeeId:String(f.employeeId),employeeName:f.employeeName||'',area:f.area||'',position:f.position||'',periodId:String(f.periodId),leaderId:f.leaderId?String(f.leaderId):null,quadrant:1,status:'pending_activation',isDemo:true}));
    cands=cands.filter(c=>!out.some(o=>o.employeeId===c.employeeId&&o.periodId===c.periodId));}
-  const fl=qy.leader?String(qy.leader):null,fa=qy.area?String(qy.area):null,fs=qy.status?String(qy.status):null;
-  const keep=c=>(!fl||c.leaderId===fl)&&(!fa||c.area===fa)&&(!fs||c.status===fs);
+  const fl=qy.leader?String(qy.leader):null,fa=qy.area?String(qy.area):null,fs=qy.status?String(qy.status):null,fe=qy.employee?String(qy.employee).toLowerCase().slice(0,60):null;
+  const keep=c=>(!fl||c.leaderId===fl)&&(!fa||c.area===fa)&&(!fs||c.status===fs)&&(!fe||String(c.employeeId).toLowerCase().includes(fe)||String(c.employeeName||'').toLowerCase().includes(fe));
   const cl=out.filter(keep),cd=cands.filter(keep);
-  const cnt=s=>cl.filter(c=>c.status===s).length;
-  const ms=cl.flatMap(c=>c.milestones);
-  S.resp=ok(200,{role:a.role,cases:cl,candidates:cd,dashboard:a.role==='do'?{totalBlackSpot:cl.length+cd.length,pendingEnable:cd.length,awaitingGoals:cnt('awaiting_goals'),active:cnt('active'),dueSoon:ms.filter(m=>m.dueSoon).length,overdue:ms.filter(m=>m.state==='overdue').length,awaitingValidation:cnt('awaiting_do'),closed:cnt('closed')}:null,today:td,truncated:recs(A[I.cases]).length>=100});
+  const dash=(x,y)=>{const cn=st=>x.filter(c=>c.status===st).length,mm=x.flatMap(c=>c.milestones);return {totalBlackSpot:x.length+y.length,pendingEnable:y.length,awaitingGoals:cn('awaiting_goals'),active:cn('active'),dueSoon:mm.filter(m=>m.dueSoon).length,overdue:mm.filter(m=>m.state==='overdue').length,awaitingValidation:cn('awaiting_do'),closed:cn('closed')};};
+  const lm={};out.forEach(c=>{if(c.leaderId)lm[c.leaderId]=c.leaderName||lm[c.leaderId]||c.leaderId;});cands.forEach(c=>{if(c.leaderId&&!lm[c.leaderId])lm[c.leaderId]=c.leaderId;});
+  const facets={areas:[...new Set(out.concat(cands).map(c=>c.area).filter(Boolean))].sort(),leaders:Object.keys(lm).sort().map(id=>({id,name:lm[id]})),statuses:['pending_activation','awaiting_goals','active','awaiting_do','closed']};
+  const dReal=a.role==='do'?dash(cl.filter(c=>!c.isDemo),cd.filter(c=>!c.isDemo)):null;
+  const tc=cl.filter(c=>c.isDemo),tk=cd.filter(c=>c.isDemo);
+  const dTest=(a.role==='do'&&(tc.length||tk.length))?dash(tc,tk):null;
+  S.resp=ok(200,{role:a.role,cases:cl,candidates:cd,dashboard:dReal,dashboardTest:dTest,facets:a.role==='do'?facets:null,today:td,truncated:recs(A[I.cases]).length>=100});
  }
  else if(['detail','goals','reviews','close','evidenceUpload'].includes(R)){
   const cr=recs(A[I.case])[0];
