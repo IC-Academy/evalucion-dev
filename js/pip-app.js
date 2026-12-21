@@ -3,7 +3,7 @@
   'use strict';
   const A = window.PIPApi, $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ST = { awaiting_goals: ['Pendiente de objetivos', 'warn'], active: ['En seguimiento', ''], awaiting_do: ['Pendiente de validación DO', 'warn'], closed: ['Cerrado', 'ok'], pending_activation: ['Pendiente de habilitar', 'warn'] };
+  const ST = { awaiting_goals: ['Pendiente de objetivos', 'warn'], active: ['En seguimiento', ''], awaiting_do: ['Pendiente de validación DO', 'warn'], closed: ['Cerrado', 'ok'], cancelled: ['Anulado', 'warn'], pending_activation: ['Pendiente de habilitar', 'warn'] };
   const DEC = { improved: 'Mejoró', continue_monitoring: 'Continuar monitoreo', not_met: 'No cumplió' };
   const OUT = { met: 'Cumplido', on_track: 'En camino', partial: 'Parcial', not_met: 'No cumplido' };
   const S = { me: null, data: null, tab: 'cases', sel: null, det: null, busy: false };
@@ -23,8 +23,8 @@
   function render() {
     const d = S.data, isDO = S.me.role === 'do';
     let h = '';
-    const kp = k => '<div class="kpis">' + [['Black Spot', k.totalBlackSpot], ['Por habilitar', k.pendingEnable], ['Esperan objetivos', k.awaitingGoals], ['En seguimiento', k.active], ['Por vencer (≤3 d)', k.dueSoon], ['Vencidos', k.overdue], ['Por validar', k.awaitingValidation], ['Cerrados', k.closed]].map(x => '<div class="card kpi"><b>' + esc(x[1]) + '</b><span>' + x[0] + '</span></div>').join('') + '</div>';
-    const ST = { pending_activation: 'Por habilitar', awaiting_goals: 'Pendiente de objetivos', active: 'En seguimiento', awaiting_do: 'Pendiente de validación DO', closed: 'Cerrado' };
+    const kp = k => '<div class="kpis">' + [['Black Spot', k.totalBlackSpot], ['Por habilitar', k.pendingEnable], ['Esperan objetivos', k.awaitingGoals], ['En seguimiento', k.active], ['Por vencer (≤3 d)', k.dueSoon], ['Vencidos', k.overdue], ['Por validar', k.awaitingValidation], ['Cerrados', k.closed], ...(k.cancelled == null ? [] : [['Anulados', k.cancelled]])].map(x => '<div class="card kpi"><b>' + esc(x[1]) + '</b><span>' + x[0] + '</span></div>').join('') + '</div>';
+    const ST = { pending_activation: 'Por habilitar', awaiting_goals: 'Pendiente de objetivos', active: 'En seguimiento', awaiting_do: 'Pendiente de validación DO', closed: 'Cerrado', cancelled: 'Anulado' };
     if (isDO && d.dashboard) {
       h += '<h3 class="muted" style="margin:6px 0">Indicadores reales</h3>' + kp(d.dashboard);
       if (d.dashboardTest) h += '<details class="muted"><summary>Registros de prueba (no afectan los indicadores reales)</summary>' + kp(d.dashboardTest) + '</details>';
