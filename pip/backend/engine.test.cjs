@@ -23,13 +23,13 @@ const goal=(c='A1')=>({competency:c,objective:'Entregar reportes a tiempo',indic
 const at=world();let cid;
 T('401 sin token / sesión expirada / token inexistente',()=>{assert.equal(call(at,'anon','me','GET').code,401);assert.equal(call(at,'exp','me','GET').code,401);assert.equal(call(at,'zzz','me','GET').code,401);});
 T('colaborador 403 en me y list',()=>{assert.equal(call(at,'9004','me','GET').code,403);assert.equal(call(at,'9004','list','GET').code,403);});
-T('líder sin acceso no puede habilitar (403)',()=>{assert.equal(call(at,'9002','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rq()}}).code,403);});
+T('líder ajeno no puede iniciar (403); DO supervisa y no inicia (403)',()=>{assert.equal(call(at,'9003','activate','POST',{body:{evaluationId:'FX-Q1',allowDemo:true,requestId:rq()}}).code,403);assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:'FX-Q1',allowDemo:true,requestId:rq()}}).code,403);});
 T('DO: candidatos = solo Q1 liberado/cerrado real; excluye Q2, no liberados y registros de prueba',()=>{const r=call(at,'9001','list','GET');assert.equal(r.code,200);assert.deepEqual(r.body.data.candidates.map(c=>c.evaluationId),['EV-REAL']);assert.equal(r.body.data.dashboard.pendingEnable,1);});
-T('elegibilidad backend: Q2, no liberada, sin líder rechazadas',()=>{for(const id of ['EV-Q2','EV-Q1-DRAFT'])assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:id,requestId:rq()}}).code,422);assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:'EV-NOLEAD',requestId:rq()}}).code,422);assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:'EV-NOPE',requestId:rq()}}).code,404);});
-T('evaluación de prueba excluida de resultados reales sin allowDemo',()=>{assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:'EV-DEMO',requestId:rq()}}).code,422);});
-T('DO habilita (allowDemo): estado awaiting_goals y NO inicia contador',()=>{const rid=rq();const r=call(at,'9001','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rid,allowDemo:true}});assert.equal(r.code,201,JSON.stringify(r));cid=r.body.data.caseId;assert.equal(r.body.data.startDate,null);const c=at.t[TB.cases][0].fields;assert.equal(c.status,'awaiting_goals');assert.equal(c.startDate,undefined);assert.equal(c.leaderId,'9002');assert.equal(c.isDemo,true);assert.deepEqual(JSON.parse(c.competencySnapshot).map(x=>x.code),['A1','A4']);
-  const again=call(at,'9001','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rid,allowDemo:true}});assert.equal(again.code,200);assert.equal(again.body.data.idempotent,true);assert.equal(at.t[TB.cases].length,1);});
-T('expediente duplicado mismo colaborador/periodo → 409 con otro requestId',()=>{const r=call(at,'9001','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rq(),allowDemo:true}});assert.equal(r.code,409);assert.equal(at.t[TB.cases].length,1);});
+T('elegibilidad backend: Q2, no liberada, sin líder rechazadas',()=>{for(const id of ['EV-Q2','EV-Q1-DRAFT'])assert.equal(call(at,'9002','activate','POST',{body:{evaluationId:id,requestId:rq()}}).code,422);assert.equal(call(at,'9002','activate','POST',{body:{evaluationId:'EV-NOLEAD',requestId:rq()}}).code,422);assert.equal(call(at,'9002','activate','POST',{body:{evaluationId:'EV-NOPE',requestId:rq()}}).code,404);});
+T('evaluación de prueba excluida de resultados reales sin allowDemo',()=>{assert.equal(call(at,'9002','activate','POST',{body:{evaluationId:'EV-DEMO',requestId:rq()}}).code,422);});
+T('Líder inicia (allowDemo): estado awaiting_goals y NO inicia contador',()=>{const rid=rq();const r=call(at,'9002','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rid,allowDemo:true}});assert.equal(r.code,201,JSON.stringify(r));cid=r.body.data.caseId;assert.equal(r.body.data.startDate,null);const c=at.t[TB.cases][0].fields;assert.equal(c.status,'awaiting_goals');assert.equal(c.startDate,undefined);assert.equal(c.leaderId,'9002');assert.equal(c.isDemo,true);assert.deepEqual(JSON.parse(c.competencySnapshot).map(x=>x.code),['A1','A4']);
+  const again=call(at,'9002','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rid,allowDemo:true}});assert.equal(again.code,200);assert.equal(again.body.data.idempotent,true);assert.equal(at.t[TB.cases].length,1);});
+T('expediente duplicado mismo colaborador/periodo → 409 con otro requestId',()=>{const r=call(at,'9002','activate','POST',{body:{evaluationId:'FX-Q1',requestId:rq(),allowDemo:true}});assert.equal(r.code,409);assert.equal(at.t[TB.cases].length,1);});
 T('líder ajeno 403; líder dueño ve el caso; DO ve el caso',()=>{assert.equal(call(at,'9003','detail','GET',{params:{id:cid}}).code,403);assert.equal(call(at,'9002','detail','GET',{params:{id:cid}}).code,200);assert.equal(call(at,'9001','detail','GET',{params:{id:cid}}).code,200);assert.equal(call(at,'9002','detail','GET',{params:{id:'PIP-NOEXISTE'}}).code,404);});
 T('líder: lista solo sus casos; líder ajeno ninguno; me',()=>{assert.equal(call(at,'9002','list','GET',{query:{includeDemo:'1'}}).body.data.cases.length,1);assert.equal(call(at,'9003','list','GET',{query:{includeDemo:'1'}}).body.data.cases.length,0);assert.equal(call(at,'9003','me','GET').body.data.canAccess,false);});
 T('DO no registra objetivos (403); validaciones SMART',()=>{assert.equal(call(at,'9001','goals','POST',{params:{id:cid},body:{requestId:rq(),revision:1,goals:[goal()]}}).code,403);
@@ -65,21 +65,21 @@ T('dashboard: indicadores reales separados de los sintéticos; filtros área/lí
 console.log(n+' pruebas OK');
 
 T('actor de prueba STG: empleado demo 9006 (Colaborador en EDD) actúa como DO en PIP; sin override sigue 403',()=>{assert.equal(call(at,'9006','list','GET').code,200);assert.equal(call(at,'9006','me','GET').body.data.role,'do');assert.equal(call(at,'9004','list','GET').code,403);});
-T('fixtures: Q2, no liberado, inactivo rechazados; cerrado y liberado elegibles; sin tocar EDD',()=>{for(const id of ['FX-Q2','FX-DRAFT','FX-OFF'])assert.notEqual(call(at,'9001','activate','POST',{body:{evaluationId:id,requestId:rq(),allowDemo:true}}).code,201,id);
-  const c=call(at,'9001','activate','POST',{body:{evaluationId:'FX-CLOSED',requestId:rq(),allowDemo:true}});assert.equal(c.code,201,JSON.stringify(c));assert(!at.log.some(l=>/^(POST|PATCH|DELETE) tbl(8Yc|xFKA|HBnt|PREs|lluz|nTJs)/.test(l)));});
-T('reloj de pruebas: offset en expediente demo avanza el día; expedientes no demo no se afectan',()=>{const r=call(at,'9001','activate','POST',{body:{evaluationId:'FX-DRAFT',requestId:rq(),allowDemo:true}});assert.equal(r.code,422);
+T('fixtures: Q2, no liberado, inactivo rechazados; cerrado y liberado elegibles; sin tocar EDD',()=>{for(const id of ['FX-Q2','FX-DRAFT','FX-OFF'])assert.notEqual(call(at,'9002','activate','POST',{body:{evaluationId:id,requestId:rq(),allowDemo:true}}).code,201,id);
+  const c=call(at,'9002','activate','POST',{body:{evaluationId:'FX-CLOSED',requestId:rq(),allowDemo:true}});assert.equal(c.code,201,JSON.stringify(c));assert(!at.log.some(l=>/^(POST|PATCH|DELETE) tbl(8Yc|xFKA|HBnt|PREs|lluz|nTJs)/.test(l)));});
+T('reloj de pruebas: offset en expediente demo avanza el día; expedientes no demo no se afectan',()=>{const r=call(at,'9002','activate','POST',{body:{evaluationId:'FX-DRAFT',requestId:rq(),allowDemo:true}});assert.equal(r.code,422);
   const row=at.t[TB.cases].find(x=>x.fields.employeeId==='9006');const id=row.fields.caseId;const d0=call(at,'9001','detail','GET',{params:{id}}).body.data;row.fields.testClockOffsetDays=20;const d1=call(at,'9001','detail','GET',{params:{id}}).body.data;assert.equal(d1.today>d0.today,true);
   row.fields.isDemo=false;const d2=call(at,'9001','detail','GET',{params:{id}}).body.data;assert.equal(d2.today,d0.today);row.fields.isDemo=true;});
-T('real: sin Autoevaluación liberada no es candidato ni activable (estado vive en la fila de Autoevaluación)',()=>{const c=call(at,'9001','list','GET').body.data.candidates.map(x=>x.evaluationId);assert(!c.includes('EV-Q1-DRAFT'));assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:'EV-Q1-DRAFT',requestId:rq()}}).code,422);});
+T('real: sin Autoevaluación liberada no es candidato ni activable (estado vive en la fila de Autoevaluación)',()=>{const c=call(at,'9001','list','GET').body.data.candidates.map(x=>x.evaluationId);assert(!c.includes('EV-Q1-DRAFT'));assert.equal(call(at,'9002','activate','POST',{body:{evaluationId:'EV-Q1-DRAFT',requestId:rq()}}).code,422);});
 console.log('TOTAL',n);
 
 T('anulación: el expediente real permanece visible, no inicia contador y rechaza escrituras',()=>{
- const res=call(at,'9001','activate','POST',{body:{evaluationId:'EV-REAL',requestId:rq()}});
+ const res=call(at,'9002','activate','POST',{body:{evaluationId:'EV-REAL',requestId:rq()}});
  assert.equal(res.code,201,JSON.stringify(res)); const row=at.t[TB.cases].find(x=>x.fields.caseId===res.body.data.caseId); 
  row.fields.status='cancelled'; row.fields.revision=2; const id=row.fields.caseId;
- const before=JSON.stringify(row.fields); const d=call(at,'9002','detail','GET',{params:{id}}).body.data;
+ const before=JSON.stringify(row.fields); const d=call(at,'9001','detail','GET',{params:{id}}).body.data;
  assert.equal(d.case.status,'cancelled');assert.equal(d.dayCounter,null);assert(Object.values(d.actions).every(v=>v===false));
- assert.equal(call(at,'9002','goals','POST',{params:{id},body:{requestId:rq(),revision:2,goals:[goal()]}}).code,409);
+ assert.equal(call(at,'9002','goals','POST',{params:{id},body:{requestId:rq(),revision:2,goals:[goal()]}}).code,403);
  assert.equal(call(at,'9001','close','POST',{params:{id},body:{requestId:rq(),revision:2,decision:'improved',notes:'Justificación suficiente'}}).code,409);
  assert.equal(JSON.stringify(row.fields),before);
  const list=call(at,'9001','list','GET',{query:{includeDemo:'1',status:'cancelled'}}).body.data; assert.equal(list.cases.length,1);assert.equal(list.dashboard.active,0);assert.equal(list.dashboard.awaitingGoals,0);assert.equal(list.dashboard.cancelled,1);assert(list.facets.statuses.includes('cancelled'));
@@ -93,3 +93,35 @@ T('filtros positivos por área, líder, número, nombre y combinación; prueba e
  const without=call(at,'9001','list','GET').body.data;assert(without.cases.every(c=>!c.isDemo));assert.equal(without.dashboard.totalBlackSpot,f({}).dashboard.totalBlackSpot);
 });
 console.log('TOTAL EXTENDIDO',n);
+
+T('líder sin expediente ve sus candidatos propios y puede abrir el módulo; líder ajeno sin candidatos no lo ve',()=>{
+ const w=world();const d=call(w,'9002','list','GET',{query:{includeDemo:'1'}}).body.data;
+ assert(d.candidates.some(c=>c.evaluationId==='EV-REAL'));
+ assert(d.candidates.every(c=>c.leaderId==='9002'&&c.quadrant===1));
+ assert.equal(d.cases.length,0);assert.equal(call(w,'9002','me','GET').body.data.canAccess,true);
+ assert.equal(call(w,'9003','me','GET').body.data.canAccess,false);
+ assert.deepEqual(call(w,'9003','list','GET').body.data.candidates,[]);
+ assert.equal(call(w,'9003','activate','POST',{body:{evaluationId:'EV-REAL',requestId:rq()}}).code,403);
+ const r=call(w,'9002','activate','POST',{body:{evaluationId:'EV-REAL',requestId:rq()}});
+ assert.equal(r.code,201);const id=r.body.data.caseId;
+ assert.equal(call(w,'9002','detail','GET',{params:{id}}).body.data.actions.canRegisterGoals,true);
+ assert.equal(call(w,'9001','detail','GET',{params:{id}}).body.data.actions.canRegisterGoals,false);
+ assert.equal(call(w,'9003','detail','GET',{params:{id}}).code,403);
+ assert(!call(w,'9002','list','GET').body.data.candidates.some(c=>c.evaluationId==='EV-REAL'));
+});
+T('una cuenta líder no demo no ve ni puede iniciar expedientes sintéticos',()=>{
+ const w=world();w.t[TB.emp].find(x=>x.fields['Número de empleado']==='9002').fields['Registro de prueba']=false;
+ assert(!call(w,'9002','list','GET',{query:{includeDemo:'1'}}).body.data.candidates.some(c=>c.isDemo));
+ assert.equal(call(w,'9002','activate','POST',{body:{evaluationId:'FX-Q1',allowDemo:true,requestId:rq()}}).code,403);
+});
+console.log('TOTAL SELF SERVICE',n);
+T('si se revoca asignación, el líder anterior ya no ve ni escribe el expediente real',()=>{
+ const w=world(); const r=call(w,'9002','activate','POST',{body:{evaluationId:'EV-REAL',requestId:rq()}});
+ assert.equal(r.code,201);const id=r.body.data.caseId;
+ w.t[TB.asg][0].fields['Asignación activa']=false;
+ assert(!call(w,'9002','list','GET').body.data.cases.some(c=>c.caseId===id));
+ assert.equal(call(w,'9002','detail','GET',{params:{id}}).code,403);
+ assert.equal(call(w,'9002','goals','POST',{params:{id},body:{goals:[goal()],revision:1,requestId:rq()}}).code,403);
+ assert.equal(call(w,'9001','detail','GET',{params:{id}}).code,200);
+});
+console.log('TOTAL FINAL',n);
