@@ -72,3 +72,24 @@ T('reloj de pruebas: offset en expediente demo avanza el día; expedientes no de
   row.fields.isDemo=false;const d2=call(at,'9001','detail','GET',{params:{id}}).body.data;assert.equal(d2.today,d0.today);row.fields.isDemo=true;});
 T('real: sin Autoevaluación liberada no es candidato ni activable (estado vive en la fila de Autoevaluación)',()=>{const c=call(at,'9001','list','GET').body.data.candidates.map(x=>x.evaluationId);assert(!c.includes('EV-Q1-DRAFT'));assert.equal(call(at,'9001','activate','POST',{body:{evaluationId:'EV-Q1-DRAFT',requestId:rq()}}).code,422);});
 console.log('TOTAL',n);
+
+T('anulación: el expediente real permanece visible, no inicia contador y rechaza escrituras',()=>{
+ const res=call(at,'9001','activate','POST',{body:{evaluationId:'EV-REAL',requestId:rq()}});
+ assert.equal(res.code,201,JSON.stringify(res)); const row=at.t[TB.cases].find(x=>x.fields.caseId===res.body.data.caseId); 
+ row.fields.status='cancelled'; row.fields.revision=2; const id=row.fields.caseId;
+ const before=JSON.stringify(row.fields); const d=call(at,'9002','detail','GET',{params:{id}}).body.data;
+ assert.equal(d.case.status,'cancelled');assert.equal(d.dayCounter,null);assert(Object.values(d.actions).every(v=>v===false));
+ assert.equal(call(at,'9002','goals','POST',{params:{id},body:{requestId:rq(),revision:2,goals:[goal()]}}).code,409);
+ assert.equal(call(at,'9001','close','POST',{params:{id},body:{requestId:rq(),revision:2,decision:'improved',notes:'Justificación suficiente'}}).code,409);
+ assert.equal(JSON.stringify(row.fields),before);
+ const list=call(at,'9001','list','GET',{query:{includeDemo:'1',status:'cancelled'}}).body.data; assert.equal(list.cases.length,1);assert.equal(list.dashboard.active,0);assert.equal(list.dashboard.awaitingGoals,0);assert.equal(list.dashboard.cancelled,1);assert(list.facets.statuses.includes('cancelled'));
+});
+T('filtros positivos por área, líder, número, nombre y combinación; prueba excluida de indicadores reales',()=>{
+ const f=q=>call(at,'9001','list','GET',{query:{includeDemo:'1',...q}}).body.data;
+ const real=f({employee:'9004',status:'cancelled'});assert.equal(real.cases.length,1);assert.equal(real.cases[0].isDemo,false);assert.equal(real.dashboard.totalBlackSpot,1);
+ const combined=f({employee:'9004',status:'cancelled',area:'Operaciones',leader:'9002'});assert.equal(combined.cases.length,1);
+ assert.equal(f({employee:'Colab Prueba',status:'cancelled'}).cases.length,1);
+ assert.equal(f({employee:'9004',status:'cancelled',area:'X'}).cases.length,0);
+ const without=call(at,'9001','list','GET').body.data;assert(without.cases.every(c=>!c.isDemo));assert.equal(without.dashboard.totalBlackSpot,f({}).dashboard.totalBlackSpot);
+});
+console.log('TOTAL EXTENDIDO',n);
