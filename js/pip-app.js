@@ -18,12 +18,20 @@
     $('who').textContent = S.me.user.name + ' · ' + (S.me.role === 'do' ? 'Desarrollo Organizacional' : 'Líder directo');
     await refresh();
   }
-  async function refresh(keepSel, expectCase) { S.data = await A.list(); if (expectCase && !S.data.cases.some(c => c.caseId === expectCase)) { await new Promise(r => setTimeout(r, 2500)); S.data = await A.list(); } if (S.sel && keepSel !== false) { try { S.det = await A.detail(S.sel); const lc = S.data.cases.find(c => c.caseId === S.sel); if (lc && S.det && S.det.case && S.det.case.status) lc.status = S.det.case.status; } catch (e) { S.det = null; S.sel = null; } } render(); }
+  async function refresh(keepSel, expectCase) { S.data = await A.list(S.f); if (expectCase && !S.data.cases.some(c => c.caseId === expectCase)) { await new Promise(r => setTimeout(r, 2500)); S.data = await A.list(S.f); } if (S.sel && keepSel !== false) { try { S.det = await A.detail(S.sel); const lc = S.data.cases.find(c => c.caseId === S.sel); if (lc && S.det && S.det.case && S.det.case.status) lc.status = S.det.case.status; } catch (e) { S.det = null; S.sel = null; } } render(); }
 
   function render() {
     const d = S.data, isDO = S.me.role === 'do';
     let h = '';
-    if (isDO && d.dashboard) { const k = d.dashboard; h += '<div class="kpis">' + [['Black Spot', k.totalBlackSpot], ['Por habilitar', k.pendingEnable], ['Esperan objetivos', k.awaitingGoals], ['En seguimiento', k.active], ['Por vencer (≤3 d)', k.dueSoon], ['Vencidos', k.overdue], ['Por validar', k.awaitingValidation], ['Cerrados', k.closed]].map(x => '<div class="card kpi"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>').join('') + '</div>'; }
+    const kp = k => '<div class="kpis">' + [['Black Spot', k.totalBlackSpot], ['Por habilitar', k.pendingEnable], ['Esperan objetivos', k.awaitingGoals], ['En seguimiento', k.active], ['Por vencer (≤3 d)', k.dueSoon], ['Vencidos', k.overdue], ['Por validar', k.awaitingValidation], ['Cerrados', k.closed]].map(x => '<div class="card kpi"><b>' + esc(x[1]) + '</b><span>' + x[0] + '</span></div>').join('') + '</div>';
+    const ST = { pending_activation: 'Por habilitar', awaiting_goals: 'Pendiente de objetivos', active: 'En seguimiento', awaiting_do: 'Pendiente de validación DO', closed: 'Cerrado' };
+    if (isDO && d.dashboard) {
+      h += '<h3 class="muted" style="margin:6px 0">Indicadores reales</h3>' + kp(d.dashboard);
+      if (d.dashboardTest) h += '<details class="muted"><summary>Registros de prueba (no afectan los indicadores reales)</summary>' + kp(d.dashboardTest) + '</details>';
+      const fc = d.facets || { areas: [], leaders: [], statuses: [] }, f = S.f || {};
+      const sel = (id, lab, opts) => '<label>' + lab + '<select id="' + id + '"><option value="">Todos</option>' + opts.map(o => '<option value="' + esc(o[0]) + '"' + (String(f[id.slice(2)] || '') === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select></label>';
+      h += '<div class="card grid2" id="filters">' + sel('f-area', 'Área', fc.areas.map(a => [a, a])) + sel('f-leader', 'Líder', fc.leaders.map(l => [l.id, l.name])) + sel('f-status', 'Estado del PIP', fc.statuses.map(x => [x, ST[x] || x])) + '<label>Colaborador (nombre o número)<input id="f-employee" value="' + esc(f.employee || '') + '"></label><button class="btn" id="f-clear" type="button">Limpiar filtros</button></div>';
+    }
     const tabs = isDO ? [['cases', 'Expedientes'], ['cand', 'Black Spot por habilitar (' + d.candidates.length + ')'], ['pend', 'Seguimientos pendientes / vencidos'], ['val', 'Por validar y cerrar']] : [['cases', 'Mis colaboradores con PIP']];
     h += '<div class="tabs">' + tabs.map(t => '<button class="tab' + (S.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
     h += '<div class="layout"><div>' + listHtml() + '</div><div class="card" id="detail">' + detailHtml() + '</div></div>';
@@ -69,6 +77,8 @@
   }
 
   function bind() {
+    ['area', 'leader', 'status', 'employee'].forEach(k => { const e = $('f-' + k); if (e) e.onchange = () => guard(async () => { S.f = Object.assign({}, S.f, { [k]: e.value.trim() }); await refresh(); }); });
+    const fcl = $('f-clear'); if (fcl) fcl.onclick = () => guard(async () => { S.f = {}; await refresh(); });
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.cand = null; render(); });
     document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => guard(async () => { S.cand = null; S.sel = b.dataset.case; S.det = await A.detail(S.sel); msg(''); render(); }));
     document.querySelectorAll('[data-cand]').forEach(b => b.onclick = () => { S.cand = S.data.candidates[+b.dataset.cand]; S.sel = null; S.det = null; render(); });

@@ -1,0 +1,38 @@
+# PIP · Checklist final de pruebas y liberación productiva
+
+## A. Pruebas completadas en STG (con evidencia)
+- [x] Autenticación: sin token 401; empleado 403; líder ajeno 403
+- [x] Elegibilidad exclusiva Q1 (Black Spot) con resultado liberado/cerrado; Q2 y no liberado rechazados (422)
+- [x] Contador: inicia solo al confirmar objetivos; due15=+15, due30=+30 (America/Mexico_City); reintentos no reinician
+- [x] Evidencias: tipos permitidos, deduplicación sha256, descarga autorizada, límite 4.5 MB (4,500,000 → 201; 4,500,001 → 413)
+- [x] Seguimientos día 15/30 (con retraso permitido, fecha real conservada), validación y cierre DO
+- [x] Idempotencia por requestId; conflicto de revisión
+- [x] Concurrencia 3/10/20 (try-lock) — ver `PIP-CONCURRENCIA.md`
+- [x] Flujo integral desde la UI (DO → líder 10005 → DO) con capturas
+- [x] Notificaciones día 15/30 sin duplicados; en STG solo a jmejia@intercon.com.mx
+- [x] Regresión EDD: solo workflows PIP modificados; sin escrituras a la base EDD
+- [ ] Verificar recepción de los 5 correos "[PIP STG - PRUEBA]" (pendiente de confirmación de Jorge)
+- [ ] Probar filtros del dashboard en la UI tras desplegar PR de dashboard
+
+## B. Compuertas antes de producción (bloqueantes)
+- [ ] **Serialización garantizada** por expediente (ver `PIP-CONCURRENCIA.md`, opción 1 o 3 aprobada) y pruebas 3/10/20/50 repetidas en el mecanismo final
+- [ ] Decisión sobre expedientes reales 217209 y 272895 (habilitados el 2026-12-21 desde STG por sesión 255989): confirmar si fue intencional; no se eliminan ni modifican hasta entonces
+- [ ] Backend en repositorio privado (`PIP-MIGRACION-REPO-PRIVADO.md`); decisión sobre historial público
+- [ ] Revisión de seguridad independiente (CORS ≠ autorización; validación servidor de sesión/rol/ambiente/propiedad)
+- [ ] Autorización explícita de producción y de IC ADMIN (réplica posterior)
+
+## C. Pasos de liberación (cuando exista autorización)
+1. Crear base Airtable **PIP PROD** (copiar esquema de PIP DEV sin datos; tablas PIP_Cases/Goals/Reviews/Evidence/NotificationOutbox/Audit/Locks; **sin** PIP_TestFixtures/PIP_TestActors).
+2. Clonar workflows `/pip/prod`: constante `ENV='PROD'` (desactiva allowDemo, actores de prueba y reloj de pruebas), base/tablas PROD, CORS solo al dominio de producción, credenciales de producción.
+3. Scheduler PROD: destinatarios reales (líder directo + DO), 07:00 America/Mexico_City, sin redirección; probar primero en modo `dry-run`.
+4. Frontend: apuntar `pip-api.js` a rutas prod; publicar en el repo/Pages de producción.
+5. Humo en producción con un expediente controlado y rollback (despublicar workflows, ocultar botón vía `pip-entry.js`).
+6. Monitoreo 48 h: ejecuciones fallidas, 409 busy, errores 502, locks residuales.
+
+## D. Rollback
+Despublicar los workflows `PIP — *`; ocultar el botón (`js/pip-entry.js`); los datos PIP son independientes (no afectan EDD). Versiones previas del motor disponibles en el historial de n8n.
+
+## E. Limpieza controlada de sintéticos (preparada, NO ejecutada)
+Alcance (solo STG, base `PIP DEV`): filas con `isDemo=true` en PIP_Cases (A, B, E, F, G, H, I, J) y sus filas hijas por `caseId` en PIP_Goals, PIP_Reviews, PIP_Evidence, PIP_Audit y PIP_NotificationOutbox; PIP_Locks vacía; fixtures `PIP_TestFixtures` (EV-SYN-*) y `PIP_TestActors` solo al retirar las pruebas.
+Procedimiento: (1) exportar respaldo de cada tabla; (2) listar con filtro `isDemo=true` y revisar que ningún `employeeId` real esté incluido (reales: 217209, 272895 — NO tocar); (3) borrar por lotes ≤50 en orden hijos → casos; (4) verificar conteos y dashboard real sin cambios; (5) registrar en auditoría.
+Condición: autorización explícita de Jorge. Los sintéticos no afectan indicadores reales (dashboard separado) ni EDD.
