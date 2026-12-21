@@ -1,4 +1,4 @@
-const S=$('P1').first().json.state;const r=$input.all().map(i=>i.json);
+const S=$('LK2').first().json.state;const r=$input.all().map(i=>i.json);
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params;
 if(!S.done){const e=recs(r[0])[0];const ef=e?F(e):null;
  if(!ef||ef['Estatus empleado']!=='Activo')S.done=er(401,'unauthorized','Sesión no válida.');
