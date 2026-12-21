@@ -4,7 +4,7 @@ if(!S.done){
  if(I.aud!==undefined&&recs(r[I.aud]).length){S.done=ok(200,{idempotent:true,caseId:F(recs(r[I.aud])[0]).caseId||null,message:'Solicitud ya aplicada.'});}
 }
 if(!S.done){
- if(R==='list'){const cs=recs(r[I.cases]).map(x=>F(x));const act=cs.filter(x=>['active','awaiting_do'].includes(x.status)).map(x=>x.caseId).slice(0,60);
+ if(R==='list'){const cs=recs(r[I.cases]).map(x=>F(x));const act=cs.filter(x=>['active','awaiting_do','closed'].includes(x.status)).map(x=>x.caseId).slice(0,60);
   if(act.length){S.idxB.rev=qs.length;qs.push(G(PIP,T.rev,{filterByFormula:"OR("+act.map(i=>"{caseId}='"+esc(i)+"'").join(',')+")",pageSize:100}));}
   if(S.actor.role==='do'){const ev=recs(r[I.cand]).map(x=>F(x));const ids=[...new Set(ev.map(x=>String(x['Número de empleado (colaborador)'])))].slice(0,60);
    if(ids.length){const or="OR("+ids.map(i=>"{Número de empleado}='"+esc(i)+"'").join(',')+")";
