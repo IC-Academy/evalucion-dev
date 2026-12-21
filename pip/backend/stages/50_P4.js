@@ -2,33 +2,38 @@ const S=$('P3').first().json.state;const r=$input.all().map(i=>i.json);
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params,qy=S.ctx.query,I=S.idx,B=S.idxB||{},A=S.A||[],a=S.actor,td=S.today;
 const tdc=c=>c.isDemo?addD(td,Number(c.clockOffset||0)):td;
 let W=[];S.resp=null;
+S.currentOwn=recs(B.own!==undefined?r[B.own]:A[I.own]).map(x=>F(x));
 const nz=v=>String(v==null?'':v).trim();
 const forbid=()=>{S.done=er(403,'forbidden','No tienes acceso a este expediente.');};
 if(!S.done){
- if(R==='me'){
-  if(a.role==='do')S.resp=ok(200,{canAccess:true,role:'do',user:{id:a.id,name:a.name}});
-  else{const has=recs(A[I.cases]).length>0;S.resp=ok(200,{canAccess:has,role:'leader',user:{id:a.id,name:a.name}});}
- }
- else if(R==='list'){
-  const inc=String(qy.includeDemo||'')==='1';
-  let cs=recs(A[I.cases]).map(x=>caseView(x));if(!inc)cs=cs.filter(c=>!c.isDemo);
+ if(R==='me'||R==='list'){
+  const inc=String(qy.includeDemo||'')==='1'||(R==='me'&&a.isTest);
+  const isL=a.role==='leader';
+  let cs=recs(A[I.cases]).map(x=>caseView(x));
+  if(!inc||isL&&!a.isTest)cs=cs.filter(c=>!c.isDemo);
+  if(isL)cs=cs.filter(c=>Number(c.quadrant)===1&&c.status!=='cancelled'&&String(c.leaderId)===a.id&&(c.isDemo||S.currentOwn.some(f=>String(f['Número de empleado'])===String(c.employeeId)&&String(f['Periodo'])===String(c.periodId)&&String(f['Número de líder'])===a.id)));
   const revs=recs(r[B.rev]);const out=cs.map(c=>Object.assign(c,{milestones:msOf(c,revs.filter(x=>F(x).caseId===c.caseId),tdc(c))}));
-  let cands=[];
-  if(a.role==='do'){const emps={};recs(r[B.emp]).forEach(x=>{emps[String(F(x)['Número de empleado'])]=F(x);});const asg={};recs(r[B.asg]).forEach(x=>{asg[String(F(x)['Número de empleado'])+'|'+F(x)['Periodo']]=F(x);});
-   cands=recs(A[I.cand]).map(x=>F(x)).map(e=>{const id=String(e['Número de empleado (colaborador)']),per=String(e['Periodo']);const em=emps[id]||{};const ag=asg[id+'|'+per]||{};return {evaluationId:e['ID Evaluación'],employeeId:id,employeeName:em['Nombre completo']||'',area:em['Área']||'',position:em['Puesto']||'',periodId:per,leaderId:ag['Número de líder']?String(ag['Número de líder']):null,quadrant:1,status:'pending_activation'};})
-    .filter(c=>{const sk=new Set(recs(r[B.self]).map(x=>String(F(x)['Número de empleado (colaborador)'])+'|'+F(x)['Periodo']));return sk.has(c.employeeId+'|'+c.periodId);});
-   if(I.fixList!==undefined)recs(A[I.fixList]).map(x=>F(x)).filter(f=>['released','closed'].includes(f.processState)&&Number(f.attitudePct)>0&&Number(f.performancePct)>0&&Number(f.attitudePct)<60&&Number(f.performancePct)<60).forEach(f=>cands.push({evaluationId:f.evaluationId,employeeId:String(f.employeeId),employeeName:f.employeeName||'',area:f.area||'',position:f.position||'',periodId:String(f.periodId),leaderId:f.leaderId?String(f.leaderId):null,quadrant:1,status:'pending_activation',isDemo:true}));
-   cands=cands.filter(c=>!out.some(o=>o.employeeId===c.employeeId&&o.periodId===c.periodId));}
+  const emps={};recs(r[B.emp]).forEach(x=>{emps[String(F(x)['Número de empleado'])]=F(x);});
+  const ags={};recs(r[B.asg]).forEach(x=>{const f=F(x),k=String(f['Número de empleado'])+'|'+f['Periodo'];(ags[k]||(ags[k]=[])).push(String(f['Número de líder']||''));});
+  const self=new Set(recs(r[B.self]).map(x=>String(F(x)['Número de empleado (colaborador)'])+'|'+F(x)['Periodo']));
+  let cands=recs(isL?r[B.cand]:A[I.cand]).map(x=>F(x)).map(e=>{const id=String(e['Número de empleado (colaborador)']),per=String(e['Periodo']),key=id+'|'+per,em=emps[id]||{},ls=[...new Set(ags[key]||[])];return {evaluationId:e['ID Evaluación'],employeeId:id,employeeName:em['Nombre completo']||'',area:em['Área']||'',position:em['Puesto']||'',periodId:per,leaderId:ls.length===1?ls[0]:null,quadrant:1,status:'pending_activation',eligible:self.has(key)&&em['Estatus empleado']==='Activo'&&ls.length===1&&!!ls[0]};})
+   .filter(c=>c.eligible&&(!isL||c.leaderId===a.id)).map(({eligible,...c})=>c);
+  if(I.fixList!==undefined&&(inc||isL&&a.isTest))recs(A[I.fixList]).map(x=>F(x)).filter(f=>['released','closed'].includes(f.processState)&&Number(f.attitudePct)>0&&Number(f.performancePct)>0&&Number(f.attitudePct)<60&&Number(f.performancePct)<60&&(!isL||a.isTest&&String(f.leaderId)===a.id)).forEach(f=>cands.push({evaluationId:f.evaluationId,employeeId:String(f.employeeId),employeeName:f.employeeName||'',area:f.area||'',position:f.position||'',periodId:String(f.periodId),leaderId:f.leaderId?String(f.leaderId):null,quadrant:1,status:'pending_activation',isDemo:true}));
+  cands=cands.filter(c=>!recs(A[I.cases]).some(o=>String(F(o).employeeId)===c.employeeId&&String(F(o).periodId)===c.periodId));
+  if(isL)cands=cands.filter(c=>!c.isDemo||a.isTest);
+  if(R==='me')S.resp=ok(200,{canAccess:!isL||out.length>0||cands.length>0,role:a.role,user:{id:a.id,name:a.name}});
+  else {
   const fl=qy.leader?String(qy.leader):null,fa=qy.area?String(qy.area):null,fs=qy.status?String(qy.status):null,fe=qy.employee?String(qy.employee).toLowerCase().slice(0,60):null;
   const keep=c=>(!fl||c.leaderId===fl)&&(!fa||c.area===fa)&&(!fs||c.status===fs)&&(!fe||String(c.employeeId).toLowerCase().includes(fe)||String(c.employeeName||'').toLowerCase().includes(fe));
   const cl=out.filter(keep),cd=cands.filter(keep);
-  const dash=(x,y)=>{const cn=st=>x.filter(c=>c.status===st).length,mm=x.flatMap(c=>c.milestones);return {totalBlackSpot:x.length+y.length,pendingEnable:y.length,awaitingGoals:cn('awaiting_goals'),active:cn('active'),dueSoon:mm.filter(m=>m.dueSoon).length,overdue:mm.filter(m=>m.state==='overdue').length,awaitingValidation:cn('awaiting_do'),closed:cn('closed')};};
+  const dash=(x,y)=>{const cn=st=>x.filter(c=>c.status===st).length,mm=x.filter(c=>c.status!=='cancelled').flatMap(c=>c.milestones);return {totalBlackSpot:x.length+y.length,pendingEnable:y.length,awaitingGoals:cn('awaiting_goals'),active:cn('active'),dueSoon:mm.filter(m=>m.dueSoon).length,overdue:mm.filter(m=>m.state==='overdue').length,awaitingValidation:cn('awaiting_do'),closed:cn('closed'),cancelled:cn('cancelled')};};
   const lm={};out.forEach(c=>{if(c.leaderId)lm[c.leaderId]=c.leaderName||lm[c.leaderId]||c.leaderId;});cands.forEach(c=>{if(c.leaderId&&!lm[c.leaderId])lm[c.leaderId]=c.leaderId;});
-  const facets={areas:[...new Set(out.concat(cands).map(c=>c.area).filter(Boolean))].sort(),leaders:Object.keys(lm).sort().map(id=>({id,name:lm[id]})),statuses:['pending_activation','awaiting_goals','active','awaiting_do','closed']};
+  const facets={areas:[...new Set(out.concat(cands).map(c=>c.area).filter(Boolean))].sort(),leaders:Object.keys(lm).sort().map(id=>({id,name:lm[id]})),statuses:['pending_activation','awaiting_goals','active','awaiting_do','closed','cancelled']};
   const dReal=a.role==='do'?dash(cl.filter(c=>!c.isDemo),cd.filter(c=>!c.isDemo)):null;
   const tc=cl.filter(c=>c.isDemo),tk=cd.filter(c=>c.isDemo);
   const dTest=(a.role==='do'&&(tc.length||tk.length))?dash(tc,tk):null;
   S.resp=ok(200,{role:a.role,cases:cl,candidates:cd,dashboard:dReal,dashboardTest:dTest,facets:a.role==='do'?facets:null,today:td,truncated:recs(A[I.cases]).length>=100});
+  }
  }
  else if(['detail','goals','reviews','close','evidenceUpload'].includes(R)){
   const cr=recs(A[I.case])[0];
@@ -113,7 +118,9 @@ if(!S.done){
  }
  else if(R==='activate'){
   const ex=recs(r[B.cases]);
-  if(ex.length)S.done=er(409,'duplicate','Ya existe un expediente PIP para este colaborador y periodo.');
+  if(S.ev.fix&&(!a.isTest||String(S.ev.fix.leaderId)!==a.id))forbid();
+  else if(!S.ev.fix&&![...new Set(recs(r[B.asg]).map(x=>String(F(x)['Número de líder'])))].every(x=>x===a.id))forbid();
+  else if(ex.length)S.done=er(409,'duplicate','Ya existe un expediente PIP para este colaborador y periodo.');
   else if(S.ev.fix){const ff=S.ev.fix,ev=S.ev,cid='PIP-'+ev.emp+'-'+ev.per.replace(/[^A-Za-z0-9]/g,'');let snap=[];try{snap=JSON.parse(ff.competencies||'[]');}catch(e){}
    W.push(POSTq(T.cases,[{caseId:cid,uniqueKey:TEN+'|'+ev.per+'|'+ev.emp,tenant:TEN,periodId:ev.per,evaluationId:ev.id,employeeId:ev.emp,employeeName:ff.employeeName||'',area:ff.area||'',position:ff.position||'',leaderId:String(ff.leaderId||''),leaderName:ff.leaderName||'',quadrantSnapshot:1,evaluationReleaseState:ev.st,competencySnapshot:JSON.stringify(snap),status:'awaiting_goals',activatedBy:a.id,activatedAt:S.nowIso,isDemo:true,testClockOffsetDays:0,revision:1}]));
    W.push(audit(S,'activate',cid,'ok','case','Habilitado (sintético STG) desde '+ev.id,1));
@@ -123,6 +130,7 @@ if(!S.done){
    const leaders=[...new Set(ag.map(x=>String(F(x)['Número de líder'])))];
    if(!em||F(em)['Estatus empleado']!=='Activo')S.done=er(422,'not_eligible','Colaborador no activo.');
    else if(leaders.length!==1)S.done=er(422,'no_leader','El colaborador debe tener exactamente un líder directo con asignación activa.');
+   else if(leaders[0]!==a.id)forbid();
    else{const ef=F(em);const lid=leaders[0];const lname=ld&&String(F(ld)['Número de empleado'])===lid?F(ld)['Nombre completo']:'';
     const cat={};recs(r[B.prg]).forEach(x=>{cat[F(x)['ID Competencia']]=F(x)['Nombre'];});
     let sc=recs(r[B.rsp]).map(x=>F(x)).filter(x=>!String(x['Evaluador (rol)']||'').match(/auto/i)).map(x=>({code:x['ID Competencia'],score:Number(x['Valor']),section:x['Sección']&&x['Sección'].name||x['Sección']||''})).filter(x=>x.code&&Number.isFinite(x.score)).sort((x,y)=>x.score-y.score);
@@ -140,3 +148,4 @@ if(!S.done){
 }
 S.w=W;
 return (W.length?W:[NOOP()]).map(q=>({json:Object.assign({},q,{state:S})}));
+

@@ -6,7 +6,7 @@ if(!S.done){const e=recs(r[0])[0];const ef=e?F(e):null;
   const ta=recs(r[1])[0];const role=(ENV==='STG'&&ef['Registro de prueba']&&ta&&['do','leader'].includes(F(ta).role))?F(ta).role:baseRole;
   S.actor={id:String(ef['Número de empleado']),name:ef['Nombre completo']||'',email:ef['Correo corporativo']||'',role,isTest:!!ef['Registro de prueba']};
   if(role==='employee')S.done=er(403,'forbidden','Sin acceso al módulo PIP.');}}
-const DOONLY=['activate','close'],LEADONLY=['goals','reviews','evidenceUpload'];
+const DOONLY=['close'],LEADONLY=['activate','goals','reviews','evidenceUpload'];
 if(!S.done&&DOONLY.includes(R)&&S.actor.role!=='do')S.done=er(403,'forbidden','Solo DO puede realizar esta acción.');
 if(!S.done&&LEADONLY.includes(R)&&S.actor.role!=='leader')S.done=er(403,'forbidden','Solo el líder directo puede realizar esta acción.');
 const POSTR=['activate','goals','reviews','evidenceUpload','close'];
@@ -18,11 +18,12 @@ let qs=[];S.idx={};
 if(!S.done){const a=S.actor;
  const reqAud=()=>{S.idx.aud=qs.length;qs.push(G(PIP,T.aud,{filterByFormula:"AND({requestId}='"+esc(b.requestId)+"',{action}='"+R+"',{result}='ok')",maxRecords:1}));};
  const byCase=()=>{const c="{caseId}='"+esc(p.id)+"'";S.idx.case=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:c,maxRecords:1}));S.idx.goals=qs.length;qs.push(G(PIP,T.goals,{filterByFormula:c,pageSize:20}));S.idx.rev=qs.length;qs.push(G(PIP,T.rev,{filterByFormula:c,pageSize:50}));S.idx.evd=qs.length;qs.push(G(PIP,T.evd,{filterByFormula:c,pageSize:100}));};
- if(R==='me'){if(a.role==='leader'){S.idx.cases=0;qs.push(G(PIP,T.cases,{filterByFormula:"AND({leaderId}='"+esc(a.id)+"',{status}!='')",maxRecords:1,'fields[]':['caseId']}));}}
- else if(R==='list'){S.idx.cases=qs.length;
+ if(R==='me'||R==='list'){S.idx.cases=qs.length;
   if(a.role==='do'){qs.push(G(PIP,T.cases,{pageSize:100}));S.idx.cand=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({Tipo}='Líder',{Actitud (backend)}>0,{Desempeño (backend)}>0,{Actitud (backend)}<60,{Desempeño (backend)}<60,NOT({Registro de prueba}))",pageSize:100}));
    if(String(S.ctx.query.includeDemo||'')==='1'){S.idx.fixList=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"{active}",pageSize:100}));}}
-  else qs.push(G(PIP,T.cases,{filterByFormula:"{leaderId}='"+esc(a.id)+"'",pageSize:100}));}
+  else {qs.push(G(PIP,T.cases,{filterByFormula:"AND({leaderId}='"+esc(a.id)+"',{quadrantSnapshot}=1)",pageSize:100}));
+   S.idx.own=qs.length;qs.push(G(MX,T.asg,{filterByFormula:"AND({Asignación activa},{Número de líder}='"+esc(a.id)+"')",pageSize:100}));
+   if(ENV==='STG'&&a.isTest){S.idx.fixList=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"AND({active},{leaderId}='"+esc(a.id)+"')",pageSize:100}));}}}
  else if(R==='detail'||R==='close'||R==='goals'||R==='reviews'||R==='evidenceUpload'){byCase();if(POSTR.includes(R))reqAud();}
  else if(R==='activate'){reqAud();
   if(b.allowDemo&&ENV==='STG'){S.idx.fix=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"AND({evaluationId}='"+esc(b.evaluationId)+"',{active})",maxRecords:1}));}
@@ -31,3 +32,4 @@ if(!S.done){const a=S.actor;
  else S.done=er(404,'not_found','Ruta no encontrada.');}
 if(!qs.length)qs=[NOOP()];
 S.A=null;return qs.map(q=>({json:Object.assign({},q,{state:S})}));
+
