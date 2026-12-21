@@ -18,7 +18,7 @@
     $('who').textContent = S.me.user.name + ' · ' + (S.me.role === 'do' ? 'Desarrollo Organizacional' : 'Líder directo');
     await refresh();
   }
-  async function refresh(keepSel, expectCase) { S.data = await A.list(); if (expectCase && !S.data.cases.some(c => c.caseId === expectCase)) { await new Promise(r => setTimeout(r, 2500)); S.data = await A.list(); } if (S.sel && keepSel !== false) { try { S.det = await A.detail(S.sel); } catch (e) { S.det = null; S.sel = null; } } render(); }
+  async function refresh(keepSel, expectCase) { S.data = await A.list(); if (expectCase && !S.data.cases.some(c => c.caseId === expectCase)) { await new Promise(r => setTimeout(r, 2500)); S.data = await A.list(); } if (S.sel && keepSel !== false) { try { S.det = await A.detail(S.sel); const lc = S.data.cases.find(c => c.caseId === S.sel); if (lc && S.det && S.det.case && S.det.case.status) lc.status = S.det.case.status; } catch (e) { S.det = null; S.sel = null; } } render(); }
 
   function render() {
     const d = S.data, isDO = S.me.role === 'do';

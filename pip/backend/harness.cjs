@@ -29,12 +29,12 @@ function codeNode(name,body){return new Function('$input','$','mx_unused',PRE+'\
 // run the full engine chain for one request
 function runEngine(at,entrada,stages){const out={};const mk=items=>({all:()=>items.map(j=>({json:j})),first:()=>({json:items[0]})});
  const nodes={Entrada:mk([entrada])};
- const st=(name,src,input)=>{const fn=new Function('$input','$','require',require('./build-sdk.cjs').shake(src));const res=fn({all:()=>input.map(j=>({json:j}))},n=>({first:()=>({json:nodes[n].items[0]})}),require);nodes[name]={items:res.map(x=>x.json)};return nodes[name].items;};
+ const st=(name,src,input)=>{const fn=new Function('$input','$','require',require('./build-sdk.cjs').shake(src.replace(/await new Promise\(x=>setTimeout\(x,\d+\)\);?/g,';')));const res=fn({all:()=>input.map(j=>({json:j}))},n=>({first:()=>({json:nodes[n].items[0]}),all:()=>nodes[n].items.map(j=>({json:j}))}),require);nodes[name]={items:res.map(x=>x.json)};return nodes[name].items;};
  // Entrada needs .items
  nodes.Entrada={items:[entrada]};
  const gw=items=>items.map(q=>at.call(q));
- const seq=[['P0','10_P0'],['P1','20_P1'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6']];
+ const seq=[['P0','10_P0'],['P1','20_P1'],['LK','25_LK'],['LK2','26_LK2'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6'],['RL','75_RL']];
  let input=[];
- for(const [n,f] of seq){const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);input=(n==='P4')?items:gw(items);}
+ for(const [n,f] of seq){const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);input=(n==='P4'||n==='LK2')?items:gw(items);if(/^P\d/.test(n))nodes['G'+n.slice(1)]={items:input};}
  const items=st('P7',fs.readFileSync(path.join(dir,'80_P7.js'),'utf8'),input);return items[0];}
 module.exports={FakeAT,runEngine};

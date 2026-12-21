@@ -18,7 +18,8 @@ Rutas con `:id` requieren el webhookId como prefijo (ver js/pip-api.js).
 Ver resumen en el chat de entrega: autenticación, 403 por rol/propiedad, elegibilidad exclusiva Q1, objetivos y contador, evidencias, seguimientos 15/30 (tardío), cierre DO, idempotencia, concurrencia (corregida), scheduler sin duplicados, correo solo a jmejia@.
 
 ## Hallazgos pendientes / riesgos
-- Airtable no tiene restricciones únicas: la concurrencia se resuelve post-escritura (ventana mínima si dos solicitudes leen antes de que cualquiera escriba).
+- Concurrencia (motor v6): exclusión mutua por expediente con try-lock en la tabla PIP_Locks (claim en P1, elección del ganador por createdTime antes de leer estado, liberación al final, TTL 60 s). Pruebas simultáneas 3/10/20: siempre 1×201 y el resto 409, 1 objetivo, sin locks residuales. Se conserva además la verificación posterior (earliest-wins por requestId) como respaldo. Limitación: Airtable no ofrece transacciones; la garantía depende de lectura-tras-escritura consistente (se espera 700 ms tras el claim).
+- Locks: un cliente autenticado con rol no autorizado puede ocupar brevemente un expediente (máx. 60 s) antes de recibir 403.
 - Lista limitada a 100 expedientes y 100 filas de seguimiento por consulta.
 - Base de elegibilidad Q1: Actitud/Desempeño (backend) de la fila Líder <60; confirmar con DO la base oficial/calibrada.
 - Snapshot de competencias derivado de Respuestas: validar contra datos reales antes de habilitar casos reales.
