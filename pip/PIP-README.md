@@ -56,3 +56,16 @@ Prueba local: `node pip-test.cjs`. Abrir `pip-demo.html` para recorrer DO → l�
 - Base Airtable aislada **PIP DEV — EDD México (STG)** (`app0xK1xwZ0VjGvsJ`). No se escribe en tablas EDD.
 - Pruebas: `node pip/backend/engine.test.cjs` (21) y `node pip/backend/sched.test.cjs` (4), ejecutan el código real de los nodos contra un Airtable en memoria (`harness.cjs`).
 - STG: notificaciones solo a la lista de prueba; destinatarios reales quedan `blocked_stg`.
+
+## Workflows n8n creados (STG, inactivos)
+| Workflow | ID | Ruta |
+|---|---|---|
+| PIP STG — Engine (sub-workflow) | 5HJ1QEK40ORys344 | (sin webhook) |
+| PIP STG — Me/Permissions | EiPa9IKyl4Rvw0Wu | GET /pip/stg/me |
+| PIP STG — List Cases | 6OAsH1J39ht2FS43 | GET /pip/stg/cases |
+| PIP STG — Case Detail | W77EKkVNL9xfVTgA | GET /pip/stg/cases/:id |
+| PIP STG — Activate Case | G01SDNfE5TpYJLCe | POST /pip/stg/cases/activate |
+| PIP STG — Register SMART Goals | 9LEy8OjPxMYNT5QL | POST /pip/stg/cases/:id/goals |
+| PIP STG — Save Review | kLWX0kaK0u1xRKrP | POST /pip/stg/cases/:id/reviews |
+| PIP STG — Complete Case | RlGNViKI4a9KMn8w | POST /pip/stg/cases/:id/close |
+Evidencia viva: ejecución n8n 70097 (motor, token inválido → 401 `session_expired`, 7 gateways HTTP a Airtable OK).
