@@ -18,7 +18,7 @@
     $('who').textContent = S.me.user.name + ' · ' + (S.me.role === 'do' ? 'Desarrollo Organizacional' : 'Líder directo');
     await refresh();
   }
-  async function refresh(keepSel) { S.data = await A.list(); if (S.sel && keepSel !== false) { try { S.det = await A.detail(S.sel); } catch (e) { S.det = null; S.sel = null; } } render(); }
+  async function refresh(keepSel, expectCase) { S.data = await A.list(); if (expectCase && !S.data.cases.some(c => c.caseId === expectCase)) { await new Promise(r => setTimeout(r, 2500)); S.data = await A.list(); } if (S.sel && keepSel !== false) { try { S.det = await A.detail(S.sel); } catch (e) { S.det = null; S.sel = null; } } render(); }
 
   function render() {
     const d = S.data, isDO = S.me.role === 'do';
@@ -72,7 +72,7 @@
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.cand = null; render(); });
     document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => guard(async () => { S.cand = null; S.sel = b.dataset.case; S.det = await A.detail(S.sel); msg(''); render(); }));
     document.querySelectorAll('[data-cand]').forEach(b => b.onclick = () => { S.cand = S.data.candidates[+b.dataset.cand]; S.sel = null; S.det = null; render(); });
-    const en = $('enable'); if (en) en.onclick = () => guard(async () => { const r = await A.activate(S.cand, S._rq || (S._rq = A.rid())); S._rq = null; msg('Expediente habilitado: ' + r.caseId + '. Estado: pendiente de objetivos.'); S.sel = r.caseId; S.cand = null; S.tab = 'cases'; await refresh(); });
+    const en = $('enable'); if (en) en.onclick = () => guard(async () => { const r = await A.activate(S.cand, S._rq || (S._rq = A.rid())); S._rq = null; msg('Expediente habilitado: ' + r.caseId + '. Estado: pendiente de objetivos.'); S.sel = r.caseId; S.cand = null; S.tab = 'cases'; await refresh(true, r.caseId); });
     document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => guard(async () => { const r = await A.download(b.dataset.dl); const bin = atob(r.contentBase64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const url = URL.createObjectURL(new Blob([u], { type: r.mime })); const a = document.createElement('a'); a.href = url; a.download = r.fileName; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); }));
     const add = $('g-add'); if (add) add.onclick = () => { if (document.querySelectorAll('.goal').length >= 5) return msg('Máximo 5 objetivos.', true); $('goals').appendChild($('g-tpl').content.cloneNode(true)); };
     const gs = $('g-save'); if (gs) gs.onclick = () => guard(async () => { const goals = [...document.querySelectorAll('.goal')].map(b => { const o = {}; b.querySelectorAll('[data-f]').forEach(f => o[f.dataset.f] = f.value.trim()); return o; }); const r = await A.goals(S.sel, goals, S.det.case.revision, S._gq || (S._gq = A.rid())); S._gq = null; msg('Objetivos registrados. Contador iniciado el ' + r.startDate + ' (día 15: ' + r.due15 + ', día 30: ' + r.due30 + ').'); await refresh(); });
