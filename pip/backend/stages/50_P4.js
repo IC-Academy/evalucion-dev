@@ -44,7 +44,7 @@ if(!S.done){
    if(R==='detail'){
     const rv=n=>revs.filter(x=>String(F(x).milestone)===String(n)).map(x=>({goalId:F(x).goalId,actual:F(x).actual,progressPct:F(x).progressPct,outcome:F(x).outcome,evidenceIds:F(x).evidenceIds,notes:F(x).notes,correctiveActions:F(x).correctiveActions||'',conclusion:F(x).conclusion||'',completedBy:F(x).completedBy,completedAt:F(x).completedAt,overdue:!!F(x).overdue}));
     S.resp=ok(200,{case:c,goals:goals.map(g=>({goalId:g.goalId,competency:g.competencyCode,objective:g.objective,indicator:g.indicator,baseline:g.baseline,target:g.target,actions:g.actions,expectedEvidence:g.expectedEvidence})),reviews:{15:rv(15),30:rv(30)},evidence:evd.map(x=>({evidenceId:F(x).evidenceId,goalId:F(x).goalId,milestone:F(x).milestone,fileName:F(x).fileName,mime:F(x).mime,sizeBytes:F(x).sizeBytes,uploadedBy:F(x).uploadedBy,uploadedAt:F(x).uploadedAt})),milestones:mil,dayCounter:c.startDate?{elapsed:diff(td,c.startDate),total:30}:null,
-     actions:{canRegisterGoals:isL&&c.status==='awaiting_goals',canReview15:isL&&c.status==='active'&&!d15&&td>=c.due15,canReview30:isL&&c.status==='active'&&d15&&!d30&&td>=c.due30,canUploadEvidence:isL&&c.status==='active',canClose:isDO&&c.status==='awaiting_do'},today:td});
+     actions:{canRegisterGoals:isL&&c.status==='awaiting_goals',canReview15:isL&&c.status==='active'&&!d15&&td>=c.due15,canReview30:isL&&c.status==='active'&&d15&&!d30&&td>=c.due30,canUploadEvidence:isL&&c.status==='active',canClose:isDO&&c.status==='awaiting_do'&&!!c.due30&&td>=c.due30&&d15&&d30},today:td});
    }
    else if(R==='goals'){
     const gs=b.goals,rev=Number(b.revision);
@@ -90,7 +90,8 @@ if(!S.done){
    }
    else if(R==='close'){
     const rev=Number(b.revision);
-    if(c.status!=='awaiting_do'||!d30)S.done=er(409,'invalid_state','Se requiere el seguimiento de 30 días registrado.');
+    if(c.status!=='awaiting_do'||!d15||!d30)S.done=er(409,'invalid_state','Se requieren ambos seguimientos registrados.');
+    else if(!c.due30||td<c.due30)S.done=er(422,'too_early','El cierre solo está disponible a partir del día 30.');
     else if(rev!==c.revision)S.done=er(409,'revision_conflict','El expediente cambió; recarga e inténtalo de nuevo.');
     else if(!['improved','continue_monitoring','not_met'].includes(b.decision)||nz(b.notes).length<10)S.done=er(422,'validation','Documenta la decisión y una justificación de al menos 10 caracteres.');
     else{W.push(PATCHq(T.cases,cr.id,{status:'closed',closureDecision:b.decision,closureNotes:nz(b.notes),closedBy:a.id,closedAt:S.nowIso,revision:c.revision+1}));
@@ -148,4 +149,5 @@ if(!S.done){
 }
 S.w=W;
 return (W.length?W:[NOOP()]).map(q=>({json:Object.assign({},q,{state:S})}));
+
 
