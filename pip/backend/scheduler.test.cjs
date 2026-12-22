@@ -9,7 +9,7 @@ const step=(s,rv=[])=>{const q=run('S2',s,[{records:rv},leaders]);return {s:q[0]
 let n=0;const T=(name,f)=>{f();n++;console.log('PASS '+name)};
 T('día 12 no manda; día 13 recuerda, link reunión y registro, nombre escapado',()=>{
  let x=step(at('2027-01-02',[mk('PIP-K')]));assert.equal(x.records.length,0);
- x=step(at('2027-01-03',[mk('PIP-K')]));assert.equal(x.records.length,1);const f=x.records[0];assert.equal(f.status,'pending');assert.equal(f.milestone,'15');const p=JSON.parse(f.messagePayload);assert(p.body.includes('Prueba &lt;K&gt;'));assert(p.body.includes('deeplink/compose'));assert(p.body.includes('pip.html'));assert(p.body.includes('2027-01-05'));
+ x=step(at('2027-01-03',[mk('PIP-K')]));assert.equal(x.records.length,1);const f=x.records[0];assert.equal(f.status,'pending');assert.equal(f.milestone,'15');const p=JSON.parse(f.messagePayload);assert(p.body.includes('Prueba &lt;K&gt;'));assert(p.body.includes('deeplink/compose'));assert(p.body.includes('pip.html'));assert(p.body.includes('5 de enero de 2027'));assert(p.body.includes('INTER-CON')&&p.body.includes('Desarrollo Organizacional'));assert(p.body.includes('Agendar reunión')&&p.body.includes('Registrar seguimiento'));assert(/background:#0B2A55/.test(p.body));assert(!/\d{4}-\d{2}-\d{2}/.test(p.body.replace(/https?:[^"]*/g,'')));
 });
 T('día 28 recuerda día 30 aunque día 15 no esté registrado; no manda si hito ya completado',()=>{
  const d=at('2027-01-18',[mk('PIP-K')]);assert.equal(step(d).records[0].milestone,'30');assert.equal(step(d,[row({caseId:'PIP-K',milestone:'30'})]).records.length,0);
@@ -20,7 +20,7 @@ T('dos expedientes reales no producen correos incluso si dirección real es jmej
 T('día 30 resume todos los casos, completos e incompletos; una sola copia demo y reales bloqueados',()=>{
  const cases=[mk('PIP-K'),mk('PIP-L',{employeeName:'Demo L',status:'awaiting_do'}),mk('PIP-R',{employeeName:'NO ENVIAR',isDemo:false}),mk('PIP-C',{employeeName:'Demo C',status:'closed'})];
  const rv=[row({caseId:'PIP-L',milestone:'15'}),row({caseId:'PIP-L',milestone:'30'}),row({caseId:'PIP-C',milestone:'15'}),row({caseId:'PIP-C',milestone:'30'})];
- const x=step(at('2027-01-20',cases),rv);const send=x.records.filter(f=>f.status==='pending');assert.equal(send.length,1);const p=JSON.parse(send[0].messagePayload);assert(p.body.includes('Demo L'));assert(p.body.includes('Demo C'));assert(p.body.includes('Pendiente'));assert(!p.body.includes('NO ENVIAR'));assert.equal(x.records.filter(f=>f.status==='blocked_stg').length,2);
+ const x=step(at('2027-01-20',cases),rv);const send=x.records.filter(f=>f.status==='pending');assert.equal(send.length,1);const p=JSON.parse(send[0].messagePayload);assert(p.body.includes('Demo L'));assert(p.body.includes('Demo C'));assert(p.body.includes('No. empleado'));assert(p.body.includes('#FEE2E2')&&p.body.includes('#FEF3C7')||p.body.includes('#DBEAFE'));assert(p.body.includes('20 de enero de 2027'));assert(p.body.includes('Pendiente'));assert(!p.body.includes('NO ENVIAR'));assert.equal(x.records.filter(f=>f.status==='blocked_stg').length,2);
  const ss=at('2027-01-20',cases,rv,x.records.map(f=>row({...f,status:'sent'})));assert.equal(step(ss,rv).records.length,0);
 });
 T('sin duplicados en reejecución, recuperación de fallo explícito, no reenvía pendientes ambiguos',()=>{
