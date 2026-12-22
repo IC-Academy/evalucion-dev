@@ -125,3 +125,16 @@ T('si se revoca asignación, el líder anterior ya no ve ni escribe el expedient
  assert.equal(call(w,'9001','detail','GET',{params:{id}}).code,200);
 });
 console.log('TOTAL FINAL',n);
+
+T('cierre anticipado rechazado aunque existan seguimientos y estado awaiting_do',()=>{
+ const w=world(),r=call(w,'9002','activate','POST',{body:{evaluationId:'FX-Q1',allowDemo:true,requestId:rq()}});
+ const id=r.body.data.caseId;assert.equal(r.code,201);
+ const g=call(w,'9002','goals','POST',{params:{id},body:{requestId:rq(),revision:1,goals:[goal()]}});
+ assert.equal(g.code,201);
+ const c=w.t[TB.cases][0].fields;c.status='awaiting_do';
+ w.add(TB.rev,{caseId:id,milestone:'15',goalId:'G1'});w.add(TB.rev,{caseId:id,milestone:'30',goalId:'G1'});
+ assert.equal(call(w,'9001','detail','GET',{params:{id}}).body.data.actions.canClose,false);
+ assert.equal(call(w,'9001','close','POST',{params:{id},body:{requestId:rq(),revision:2,decision:'improved',notes:'Justificación suficiente'}}).code,422);
+ assert.equal(c.status,'awaiting_do');
+});
+console.log('TOTAL FASE 1',n);
