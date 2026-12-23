@@ -1,4 +1,5 @@
 const S=$('P2').first().json.state;const r=$input.all().map(i=>i.json);
+if(!S.done&&r.some(x=>x&&x.__rl))S.done=er(503,'service_unavailable','Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.');
 const R=S.ctx.route,b=S.ctx.body,I=S.idx;S.A=r;let qs=[];S.idxB={};
 if(!S.done){
  if(I.aud!==undefined&&recs(r[I.aud]).length&&String(F(recs(r[I.aud])[0]).actorId)===S.actor.id){S.done=ok(200,{idempotent:true,caseId:F(recs(r[I.aud])[0]).caseId||null,message:'Solicitud ya aplicada.'});}

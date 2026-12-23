@@ -1,4 +1,5 @@
 const S=$('LK2').first().json.state;const r=$input.all().map(i=>i.json);
+if(!S.done&&r.some(x=>x&&x.__rl))S.done=er(503,'service_unavailable','Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.');
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params;
 if(!S.done){const e=recs(r[0])[0];const ef=e?F(e):null;
  if(!ef||ef['Estatus empleado']!=='Activo')S.done=er(401,'unauthorized','Sesión no válida.');
