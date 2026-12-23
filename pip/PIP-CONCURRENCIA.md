@@ -56,3 +56,38 @@ Criterio de aceptación: repetir 3/10/20 (y 50) solicitudes simultáneas en goal
 Auditoría: 1 registro `goals` por caso. Ejecuciones con error del motor: 0.
 **T·50 NO se declara PASS:** datos correctos pero desviación de latencia (máx. 42.4 s ≈ 94 % del timeout de 45 s del cliente; baseline 20–28 s). Intentos previos con gateways sub-workflow (R*/S*) = FAIL, conservados como evidencia. Bloqueos huérfanos antiguos (8 de Q del 22-dic y 1 de R50) siguen en `PIP_Locks`; limpieza pendiente de autorización.
 **La atomicidad de Airtable NO se declara garantizada**; la compuerta de producción (almacén con inserción condicional atómica) sigue vigente.
+
+## Reducción de latencia sin infraestructura adicional (evaluación, 23-dic-2026)
+
+Causa: con 50 solicitudes simultáneas se generan ~500 llamadas a Airtable (límite 5 req/s por base ≈ 100 s teóricos si no hubiera reintentos). Cada solicitud perdedora (409) sigue recorriendo las etapas P2…P6 y sus gateways, y **cada gateway ejecuta una lectura NOOP** aunque la solicitud ya esté resuelta (~7 llamadas inútiles por perdedor ≈ 340 de ~540).
+
+| # | Medida | Ahorro estimado | Riesgo |
+|---|---|---|---|
+| 1 | Cortocircuito tras LK2: si `S.done` (409/401/403/503) saltar directo a RL→P7 con un IF | −55 a −65 % de llamadas; T50 estimado 12–18 s | Bajo (cambio de conexiones; probar con 3/10/20/50) |
+| 2 | Omitir el gateway (IF) cuando la etapa no tiene escrituras ni lecturas reales | −10 % | Bajo |
+| 3 | Pre-chequeo de permisos antes de tomar el bloqueo (ver riesgo de 403→409 abajo) | Evita bloqueos de no autorizados | Medio (mover POST de lock tras P2) |
+| 4 | Espera de decisión del lock 700 ms → 400 ms con segunda lectura solo si hay empate | −0.3 s por solicitud | Medio (ventana de carrera) |
+| 5 | Cliente: un solo envío en vuelo por expediente (deshabilitar botón, mismo requestId al reintentar) | Elimina la ráfaga en uso real | Bajo |
+| 6 | Presupuesto global de 40 s por solicitud: si se agota antes de escribir → 503 sin efectos | Evita timeouts del cliente a 45 s | Bajo |
+
+Recomendación: aplicar 1, 5 y 6 primero y repetir la serie 3/10/20/50 con casos nuevos antes de considerar PASS en 50.
+
+## Riesgos del vencimiento de bloqueos con una solicitud aún en ejecución
+
+TTL del bloqueo = 60 s; el borrado de "bloqueos vencidos" (RL) y el cálculo de ganador (LK2, solo bloqueos vivos <60 s) usan ese umbral.
+
+1. **Solicitud lenta (>60 s)**: su bloqueo pasa a "vencido"; una nueva solicitud puede tomar el bloqueo y entrar en paralelo → doble escritura (objetivos duplicados o contador reiniciado). Observado: ejecuciones del motor de ~90 s con el gateway sub-workflow (descartado). Peor caso teórico del diseño actual: 9 gateways × 40 s de plazo de reintento.
+2. **Borrado de bloqueo ajeno**: RL elimina bloqueos ≥60 s de *cualquier* dueño de ese expediente, incluido el de una solicitud todavía viva pero lenta.
+3. **Reloj**: la antigüedad se calcula con `createdTime` de Airtable contra `Date.now()` del runner de n8n; desfases de reloj acortan/alargan el TTL efectivo.
+4. **Caída a mitad de operación**: el bloqueo queda huérfano hasta 60 s (recuperación automática en la siguiente solicitud del mismo expediente); no hay barrido global (por eso quedaron 9 huérfanos de pruebas fallidas).
+5. **Permisos tras bloqueo (hallazgo 23-dic)**: el bloqueo se toma antes de resolver el rol; un usuario autenticado sin permiso recibe 403 pero puede provocar 409 transitorio a usuarios legítimos del mismo expediente (observado con `close` en paralelo a `review`).
+6. **Verificación previa a escribir inexistente**: P5 no vuelve a confirmar que el bloqueo siga siendo suyo antes de las escrituras.
+
+Mitigaciones propuestas (sin infraestructura): TTL 120 s > plazo máximo; presupuesto global de 40 s con aborto antes de escribir; **re-lectura del bloqueo justo antes de G5** y aborto con 503 si ya no es el ganador vivo; RL solo borra el bloqueo propio y los vencidos >2×TTL; idempotencia por requestId y `goalKey` determinista + verificación posterior (conteo de objetivos = esperados) con auditoría de anomalías; barrido programado de bloqueos huérfanos en el scheduler. Aun así Airtable no es transaccional: la compuerta de producción sigue siendo un almacén con inserción condicional atómica.
+
+## Pruebas de seguridad 23-dic-2026
+
+| Escenario | Método | Resultado |
+|---|---|---|
+| Colaborador sin permisos | Estrategia aislada: actor PIP 10005 desactivado temporalmente en PIP_TestActors (restaurado), sesión real de la cuenta demo. 10004 no accesible (correo `jmejiaromero@`) | **PASS** 403 en me, list, detail, goals, review, download. **Desviación**: `close` devolvió 409 (bloqueo tomado antes de autorizar) |
+| Líder sin casos propios | 20002 **tiene** candidatos (fixtures A/F liberados, B cerrado): no cumple la precondición. Se probó aislamiento con caso sintético de líder 20002 visto desde líder 10005 | **PASS** lista lo excluye; detail y goals 403. Pruebas locales 9003/9004: PASS |
