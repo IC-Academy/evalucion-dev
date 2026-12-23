@@ -24,7 +24,7 @@ class FakeAT{constructor(){this.t={};this.n=1;this.log=[];}
   if(q.method==='GET'){let out=rows;const ff=qs.get('filterByFormula');if(ff)out=out.filter(r=>truthy(ev(parseFormula(ff),r)));const mr=qs.get('maxRecords');if(mr)out=out.slice(0,+mr);return {records:out.map(r=>JSON.parse(JSON.stringify(r)))};}
   if(q.method==='POST'){return {records:q.body.records.map(x=>{if(this.failNext){this.failNext=false;}return JSON.parse(JSON.stringify(this.add(tbl,x.fields)));})};}
   if(q.method==='PATCH'){return {records:q.body.records.map(x=>{const r=rows.find(y=>y.id===x.id);Object.assign(r.fields,x.fields);return r;})};}
-  if(q.method==='DELETE'){const id=qs.get('records[]');const k=rows.findIndex(y=>y.id===id);if(k>=0)rows.splice(k,1);return {records:[{id,deleted:true}]};}}}
+  if(q.method==='DELETE'){const ids=qs.getAll('records[]');for(const id of ids){const k=rows.findIndex(y=>y.id===id);if(k>=0)rows.splice(k,1);}return {records:ids.map(id=>({id,deleted:true}))};}}}
 function codeNode(name,body){return new Function('$input','$','mx_unused',PRE+'\n'+body);}
 // run the full engine chain for one request
 function runEngine(at,entrada,stages){const out={};const mk=items=>({all:()=>items.map(j=>({json:j})),first:()=>({json:items[0]})});
@@ -33,8 +33,15 @@ function runEngine(at,entrada,stages){const out={};const mk=items=>({all:()=>ite
  // Entrada needs .items
  nodes.Entrada={items:[entrada]};
  const gw=items=>items.map(q=>at.call(q));
- const seq=[['P0','10_P0'],['P1','20_P1'],['LK','25_LK'],['LK2','26_LK2'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6'],['RL','75_RL']];
- let input=[];
- for(const [n,f] of seq){const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);input=(n==='P4'||n==='LK2')?items:gw(items);if(/^P\d/.test(n))nodes['G'+n.slice(1)]={items:input};}
+ const seq=[['P0','10_P0'],['P1','20_P1'],['LK','25_LK'],['LK2','26_LK2'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['LA','57_LA'],['LB','58_LB'],['LC','59_LC'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6'],['RL','75_RL']];
+ let input=[];const stOf=n=>nodes[n].items[0].state;let skipTo=null;
+ for(const [n,f] of seq){
+  if(skipTo&&n!==skipTo)continue;if(n===skipTo)skipTo=null;
+  const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);
+  input=(n==='P4'||n==='LK2'||n==='LC')?items:gw(items);if(/^P\d/.test(n))nodes['G'+n.slice(1)]={items:input};
+  if(n==='P2'&&stOf('P2').done)skipTo='P7';
+  if(n==='P4'){const s=stOf('P4');if(s.done||!(s.w&&s.w.length))skipTo='P7';}
+  if(n==='LC'&&stOf('LC').done)skipTo='RL';
+ }
  const items=st('P7',fs.readFileSync(path.join(dir,'80_P7.js'),'utf8'),input);return items[0];}
 module.exports={FakeAT,runEngine};
