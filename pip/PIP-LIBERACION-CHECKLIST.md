@@ -69,3 +69,30 @@ Condición: autorización explícita de Jorge. Los sintéticos no afectan indica
 - [ ] Latencia: aplicar medidas 1, 5 y 6 y repetir 3/10/20/50; PASS-50 pendiente.
 - [ ] Riesgos de TTL de bloqueo: implementar re-lectura antes de escribir y TTL 120 s.
 - [ ] Prueba con 10004/20002 reales: requiere buzón propio (hoy `jmejiaromero@`) o cuentas con correo de Jorge.
+
+## Actualización 23-dic-2026 (noche) — revisión PR #10
+| Ítem | Resultado |
+|---|---|
+| Colaborador sin permisos (actor 10005 desactivado temporalmente, restaurado): me, list, detail, activate, goals, review, close, upload, download | PASS: 9/9 → 403, `PIP_Locks` = 0 (el `close` ya no da 409) |
+| Aislamiento de propiedad (caso de líder 20002 visto por 10005) | PASS (list excluye; detail/goals 403) |
+| Líder sin candidatos Black Spot | PASS en harness local (`canAccess=false`, 403 al activar). **No ejecutable en vivo** sin sesión de otro líder; no se alteraron fixtures |
+| Unicidad colaborador+periodo y hash de evidencia re-verificados tras el bloqueo | PASS (tests locales 41/41 y 10 activaciones / 10 cargas simultáneas en STG) |
+| Concurrencia 3/10/20 | PASS |
+| Concurrencia 50 | **FAIL** latencia 40.3 s (> 25 s); resto de criterios cumplidos |
+| Snapshot Actitud/Desempeño: UI muestra "Actitud 47% · Desempeño 41%" (SYN-Y) | PASS |
+| Correo consolidado DO en vivo (columna No. empleado, estados en color, solo a jmejia@) | PASS |
+| Botones Outlook del recordatorio: «Agendar reunión» (deeplink outlook.office.com/calendar/deeplink/compose) y «Registrar seguimiento» | PASS en HTML enviado; el deeplink no se abrió (requiere sesión Microsoft) |
+| Conciliación del snapshot | Ver `PIP-CONCILIACION-SNAPSHOT.md` (12 verificados, 21 sin fuente, 6 reales solo reportados) |
+| Rendimiento / cola | Ver `PIP-RENDIMIENTO.md` |
+
+### Versiones publicadas (STG)
+Motor `5HJ1QEK40ORys344`: **d7029fd3-273e-46ed-9b3b-f1c00183ce2d** (integridad tras bloqueo); anterior e134171c-f72d-4e9b-b8ae-d4ddb7a1ff7f. Gateway v2 `eLr9vySXQheF47Vt`: 46a3fbde-6732-4921-9ce5-9fe631b13723. Scheduler `4UVb2ecXhk9ZiygG`: aeb5f135….
+
+### Rollback
+1. Motor: `restore_workflow_version` a e134171c-… (un paso atrás) o e821c80f-8007-400d-9be3-e50ee498feed (v9, sin bloqueo post-autorización) y `publish_workflow`.
+2. Scheduler: restaurar 329b0b51-1115-4a2c-9e19-45b6c51b37dc y publicar.
+3. Frontend: revertir el commit del PR #10 (si se fusiona) o fijar `pip-app.js?v=20261223-pip5`.
+4. Tras un rollback: verificar `PIP_Locks` vacía, relojes de prueba en 0 y ejecutar 3/10 solicitudes simultáneas.
+
+### Abierto / no liberable aún
+Latencia de 50 simultáneas; atomicidad de Airtable no garantizada (compuerta productiva sigue); líder sin candidatos en vivo; recorte de llamadas LK/LK2; adjuntos duplicados en evidencia idéntica; relojes de prueba en 0 salvo fixtures históricos. No se tocó producción, IC ADMIN, expedientes reales ni evaluaciones originales.

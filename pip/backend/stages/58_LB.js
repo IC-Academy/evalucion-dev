@@ -5,5 +5,8 @@ if(S.lock&&!S.done){const m=recs(r[0])[0];
  else S.lock.rec=m.id;}
 let qs=[NOOP()];
 if(S.lock&&!S.done){await new Promise(x=>setTimeout(x,700));
- qs=[G(PIP,T.lock,{filterByFormula:"{lockKey}='"+esc(S.lock.key)+"'",pageSize:100}),S.cv?G(PIP,T.cases,{filterByFormula:"{caseId}='"+esc(S.ctx.params.id)+"'",maxRecords:1}):NOOP()];}
+ qs=[G(PIP,T.lock,{filterByFormula:"{lockKey}='"+esc(S.lock.key)+"'",pageSize:100})];S.qi={};
+ if(S.cv){S.qi.c=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:"{caseId}='"+esc(S.ctx.params.id)+"'",maxRecords:1}));}
+ else if(S.uk){S.qi.u=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:"{uniqueKey}='"+esc(S.uk)+"'",pageSize:10}));}
+ if(S.sha){S.qi.s=qs.length;qs.push(G(PIP,T.evd,{filterByFormula:"AND({caseId}='"+esc(S.ctx.params.id)+"',{sha256}='"+esc(S.sha)+"')",pageSize:10}));}}
 return qs.map(q=>({json:Object.assign({},q,{state:S})}));
