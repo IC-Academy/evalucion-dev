@@ -5,7 +5,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ST = { awaiting_goals: ['Pendiente de objetivos', 'warn'], active: ['En seguimiento', ''], awaiting_do: ['Pendiente de validación DO', 'warn'], closed: ['Cerrado', 'ok'], cancelled: ['Anulado', 'warn'], pending_activation: ['Pendiente de iniciar plan', 'warn'] };
   const EVS = { released: 'Liberada', closed: 'Cerrada' };
-  const evResult = c => 'Black Spot (cuadrante ' + esc(c.quadrant || 1) + ')' + (c.evaluationState ? ' · Evaluación ' + esc(EVS[c.evaluationState] || c.evaluationState) : '');
+  const evResult = c => 'Black Spot (cuadrante ' + esc(c.quadrant || 1) + ')' + (c.evaluationState ? ' · Evaluación ' + esc(EVS[c.evaluationState] || c.evaluationState) : '') + (c.originalResult ? ' · <b>Resultado original</b> (evaluación EDD): Actitud ' + esc(c.originalResult.attitudePct) + '% · Desempeño ' + esc(c.originalResult.performancePct) + '%' : '');
   const DEC = { improved: 'Mejoró', continue_monitoring: 'Continuar monitoreo', not_met: 'No cumplió' };
   const OUT = { met: 'Cumplido', on_track: 'En camino', partial: 'Parcial', not_met: 'No cumplido' };
   const S = { me: null, data: null, tab: 'cases', sel: null, det: null, busy: false };
