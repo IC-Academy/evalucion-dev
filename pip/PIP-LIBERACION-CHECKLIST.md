@@ -59,3 +59,13 @@ Condición: autorización explícita de Jorge. Los sintéticos no afectan indica
 - [ ] Propuesta resultado original Actitud/Desempeño (snapshot en PIP_Cases al activar; sin modificar evaluaciones origen).
 - [ ] Limpieza de 9 bloqueos huérfanos antiguos (requiere autorización).
 - [ ] Compuerta de atomicidad (bloqueante para producción).
+
+## Actualización 23-dic-2026 (tarde)
+- [x] PR #8 fusionado (3e47a20). 9 bloqueos huérfanos limpiados con auditoría (AUD-CLEAN-20261223-LOCKS); 0 residuales.
+- [x] Validación visual PR #7: No. empleado, resultado de la evaluación, "Eliminar objetivo" (2→1), correo corporativo con fecha en español, botón Outlook y firma DO (solo a jmejia@).
+- [x] Seguridad: colaborador 403 (con desviación en `close`: 409 antes de 403); líder ajeno 403.
+- [ ] **Corregir**: autorizar antes de tomar bloqueo (hallazgo 403→409).
+- [x] Snapshot Actitud/Desempeño original (campos en PIP_Cases, backend STG desplegado, PR #9 en borrador para la UI). Casos reales existentes sin snapshot: pendiente decidir si se rellena.
+- [ ] Latencia: aplicar medidas 1, 5 y 6 y repetir 3/10/20/50; PASS-50 pendiente.
+- [ ] Riesgos de TTL de bloqueo: implementar re-lectura antes de escribir y TTL 120 s.
+- [ ] Prueba con 10004/20002 reales: requiere buzón propio (hoy `jmejiaromero@`) o cuentas con correo de Jorge.
