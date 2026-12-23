@@ -36,3 +36,15 @@ Despublicar los workflows `PIP — *`; ocultar el botón (`js/pip-entry.js`); lo
 Alcance (solo STG, base `PIP DEV`): filas con `isDemo=true` en PIP_Cases (A, B, E, F, G, H, I, J) y sus filas hijas por `caseId` en PIP_Goals, PIP_Reviews, PIP_Evidence, PIP_Audit y PIP_NotificationOutbox; PIP_Locks vacía; fixtures `PIP_TestFixtures` (EV-SYN-*) y `PIP_TestActors` solo al retirar las pruebas.
 Procedimiento: (1) exportar respaldo de cada tabla; (2) listar con filtro `isDemo=true` y revisar que ningún `employeeId` real esté incluido (reales: 217209, 272895 — NO tocar); (3) borrar por lotes ≤50 en orden hijos → casos; (4) verificar conteos y dashboard real sin cambios; (5) registrar en auditoría.
 Condición: autorización explícita de Jorge. Los sintéticos no afectan indicadores reales (dashboard separado) ni EDD.
+
+## Actualización 22-dic-2026 (fase 1 y 2)
+- [x] PR #5 (líder inicia PIP, anulados) y PR #6 (recordatorios 13/28, resumen DO, cierre desde día 30) desplegados en STG: motor v9, scheduler 329b0b51.
+- [x] Recordatorios día 13/28 y resumen DO al día 30 probados con correos reales recibidos solo en jmejia@.
+- [x] Cierre anticipado bloqueado (backend 422/409 y botón oculto); cierre exclusivo de DO.
+- [ ] Concurrencia 50: FAIL por límite de tasa de Airtable (ver PIP-CONCURRENCIA.md). Requiere reintentos ante 429 y/o cola de un solo consumidor.
+- [ ] Decisión de almacenamiento con escritura atómica o aceptación formal de riesgo (sin cambios).
+- [ ] Decidir si se elimina el campo Línea base.
+- [ ] Evaluación extraordinaria PIP: pendiente del cuestionario definitivo de DO (no desarrollada).
+- [ ] Repositorio privado para pip/backend (pendiente de creación por Jorge).
+- [ ] Limpieza controlada de casos sintéticos (no ejecutada; excluye reales).
+- [ ] Definir destino de 4 expedientes reales en awaiting_goals (265479, 132707, 269796, 253333).

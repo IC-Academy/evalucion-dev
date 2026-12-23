@@ -137,4 +137,5 @@ T('cierre anticipado rechazado aunque existan seguimientos y estado awaiting_do'
  assert.equal(call(w,'9001','close','POST',{params:{id},body:{requestId:rq(),revision:2,decision:'improved',notes:'Justificación suficiente'}}).code,422);
  assert.equal(c.status,'awaiting_do');
 });
+T('FASE 2: el detalle expone número de empleado y estado de la evaluación origen',()=>{const row=at.t[TB.cases].find(x=>x.fields.employeeId==='9006');row.fields.evaluationReleaseState='released';const d=call(at,'9001','detail','GET',{params:{id:row.fields.caseId}}).body.data;assert.equal(d.case.employeeId,'9006');assert.equal(d.case.evaluationState,'released');assert.equal(d.case.quadrant,1);});
 console.log('TOTAL FASE 1',n);
