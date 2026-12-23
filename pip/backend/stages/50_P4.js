@@ -1,4 +1,5 @@
 const S=$('P3').first().json.state;const r=$input.all().map(i=>i.json);
+if(!S.done&&r.some(x=>x&&x.__rl))S.done=er(503,'service_unavailable','Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.');
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params,qy=S.ctx.query,I=S.idx,B=S.idxB||{},A=S.A||[],a=S.actor,td=S.today;
 const tdc=c=>c.isDemo?addD(td,Number(c.clockOffset||0)):td;
 let W=[];S.resp=null;

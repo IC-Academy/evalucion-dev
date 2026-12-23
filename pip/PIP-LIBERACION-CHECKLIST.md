@@ -48,3 +48,14 @@ Condición: autorización explícita de Jorge. Los sintéticos no afectan indica
 - [ ] Repositorio privado para pip/backend (pendiente de creación por Jorge).
 - [ ] Limpieza controlada de casos sintéticos (no ejecutada; excluye reales).
 - [ ] Definir destino de 4 expedientes reales en awaiting_goals (265479, 132707, 269796, 253333).
+
+## Actualización 23-dic-2026
+- [x] PR #7 fusionado a main y desplegado solo en STG (scheduler S0–S4 v `aeb5f135`; motor P4 con estado de evaluación).
+- [x] 429/503 con reintentos acotados, jitter y Retry-After (motor v10); 401 solo para sesión inválida. Tests: 34 motor + 7 scheduler PASS.
+- [x] Concurrencia 3/10/20: PASS. **50: sin PASS** (latencia 30–42 s, ver PIP-CONCURRENCIA.md).
+- [ ] Verificar en vivo correo corporativo, fechas en español y botón Outlook tras PR #7 (scheduler).
+- [ ] Capturas UI: No. empleado, resultado de evaluación original, "Eliminar objetivo".
+- [ ] Seguridad: colaborador sin permisos (403) y líder sin colaboradores Black Spot (requiere sesiones de Jorge).
+- [ ] Propuesta resultado original Actitud/Desempeño (snapshot en PIP_Cases al activar; sin modificar evaluaciones origen).
+- [ ] Limpieza de 9 bloqueos huérfanos antiguos (requiere autorización).
+- [ ] Compuerta de atomicidad (bloqueante para producción).

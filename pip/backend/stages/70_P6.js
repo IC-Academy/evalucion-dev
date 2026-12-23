@@ -1,4 +1,5 @@
 const S=$('P5').first().json.state;const r=$input.all().map(i=>i.json);
+if(!S.done&&r.some(x=>x&&x.__rl))S.done=er(503,'service_unavailable','Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.');
 let qs=[NOOP()];
 if(!S.done&&S.newCase){const rows=recs(r[0]).slice().sort((x,y)=>String(x.createdTime).localeCompare(String(y.createdTime))||String(x.id).localeCompare(String(y.id)));
  if(rows.length>1){const keep=rows[0].id;const mine=S.createdId;

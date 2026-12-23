@@ -138,4 +138,6 @@ T('cierre anticipado rechazado aunque existan seguimientos y estado awaiting_do'
  assert.equal(c.status,'awaiting_do');
 });
 T('FASE 2: el detalle expone número de empleado y estado de la evaluación origen',()=>{const row=at.t[TB.cases].find(x=>x.fields.employeeId==='9006');row.fields.evaluationReleaseState='released';const d=call(at,'9001','detail','GET',{params:{id:row.fields.caseId}}).body.data;assert.equal(d.case.employeeId,'9006');assert.equal(d.case.evaluationState,'released');assert.equal(d.case.quadrant,1);});
+T('429/RATE_LIMIT persistente: 503 (no 401) y sin 503 con sesión realmente inválida',()=>{const a=world();a.rl=q=>q.method==='GET'&&q.url.includes(TB.ses);assert.equal(call(a,'9001','me','GET').code,503);a.rl=null;assert.equal(call(a,'zzz','me','GET').code,401);assert.equal(call(a,'anon','me','GET').code,401);a.rl=q=>q.method==='GET'&&q.url.includes(TB.emp);const r=call(a,'9001','list','GET');assert.equal(r.code,503);assert.equal(r.body.error.code,'service_unavailable');});
+T('429 persistente al leer bloqueos o escribir: 503 y no se reporta éxito',()=>{const a=world();a.rl=q=>q.method==='GET'&&q.url.includes('tblEyB6jJ7IW50w7v');const r=call(a,'9002','goals','POST',{params:{id:'PIP-X'},body:{goals:[goal()],revision:1,requestId:rq()}});assert.equal(r.code,503);a.rl=null;});
 console.log('TOTAL FASE 1',n);

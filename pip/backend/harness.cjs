@@ -20,7 +20,7 @@ function ev(n,rec){const f=rec.fields;const g=x=>x.t==='f'?(f[x.v]===undefined?n
 const truthy=v=>!!v;
 class FakeAT{constructor(){this.t={};this.n=1;this.log=[];}
  add(tbl,fields,id){const r={id:id||'rec'+String(this.n++).padStart(14,'0'),createdTime:new Date(Date.now()+this.n).toISOString(),fields:{...fields}};(this.t[tbl]=this.t[tbl]||[]).push(r);return r;}
- call(q){const m=q.url.match(/v0\/(app\w+)\/(tbl\w+)(\?.*)?$/);const tbl=m[2];const rows=this.t[tbl]=this.t[tbl]||[];const qs=new URLSearchParams((m[3]||'').slice(1));this.log.push(q.method+' '+tbl);
+ call(q){if(this.rl&&this.rl(q))return {__rl:true,statusCode:429,error:{type:'RATE_LIMIT_REACHED'}};const m=q.url.match(/v0\/(app\w+)\/(tbl\w+)(\?.*)?$/);const tbl=m[2];const rows=this.t[tbl]=this.t[tbl]||[];const qs=new URLSearchParams((m[3]||'').slice(1));this.log.push(q.method+' '+tbl);
   if(q.method==='GET'){let out=rows;const ff=qs.get('filterByFormula');if(ff)out=out.filter(r=>truthy(ev(parseFormula(ff),r)));const mr=qs.get('maxRecords');if(mr)out=out.slice(0,+mr);return {records:out.map(r=>JSON.parse(JSON.stringify(r)))};}
   if(q.method==='POST'){return {records:q.body.records.map(x=>{if(this.failNext){this.failNext=false;}return JSON.parse(JSON.stringify(this.add(tbl,x.fields)));})};}
   if(q.method==='PATCH'){return {records:q.body.records.map(x=>{const r=rows.find(y=>y.id===x.id);Object.assign(r.fields,x.fields);return r;})};}
