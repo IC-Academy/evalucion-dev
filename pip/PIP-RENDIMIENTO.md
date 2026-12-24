@@ -25,3 +25,19 @@ Diseño: el endpoint valida sesión/rol/propiedad (403/401 inmediatos), inserta 
 - **Ventajas**: la contención desaparece del camino del usuario (respuesta en ~2–4 s con 1 escritura); el consumidor serializa por expediente sin 409 espurios; los reintentos son idempotentes por requestId; el pico de 50 solicitudes deja de saturar el límite de 5 req/s por base.
 - **Costos y riesgos**: resultado asíncrono (cambia UX y contrato de la API); Airtable no tiene reclamo atómico, así que "único consumidor" debe garantizarse por configuración (un solo trigger activo + un solo ejecutor); la granularidad mínima de un trigger programado en n8n Cloud limita la latencia de procesamiento (por validar en la instancia/plan); más tablas y estados (queued/processing/done/failed) y barrido de solicitudes huérfanas.
 - **Recomendación**: no implementar todavía. Primero aplicar el recorte de llamadas (§2) y confirmar el uso real: con la UI de una sola operación por expediente, la concurrencia real esperada es 1–2. Reevaluar la cola solo si hay colas reales de escritura simultánea o antes de producción si la compuerta de atomicidad lo exige. Seguridad: la cola mantiene autorización antes de encolar y vuelve a validar al consumir.
+
+## 4. Optimización aplicada (motor 3b407dcf → 514f75a8, STG)
+Respaldo previo: `pip/backend/dist/backup-motor-d7029fd3.json`. Cambios: se eliminaron LK, LK2 y la cadena GLK (ya no tenían función tras mover el bloqueo a LA/LB/LC); P2 lee solo las tablas que cada ruta necesita; IFD3 salta el gateway cuando P3 no emite consultas; se quitaron NOOP innecesarios.
+
+| Ruta | Antes (HTTP/NOOP) | Después (HTTP/NOOP) |
+|---|---|---|
+| me / list | 11 / 1 | 10 / 0 |
+| detail | 9 / 2 | 7 / 0 |
+| activate | 15 / 2 | 14 / 1 |
+| goals | 19 / 3 | 15 / 1 |
+| upload | 19 / 4 | 16 / 2 |
+| upload duplicado | 10 / 2 | 7 / 0 |
+| goals 409 | 10 / 2 | 6 / 0 |
+| 403 colaborador | 5 / 2 | 4 / 1 (NOOP solo del harness) |
+
+NOOP restantes: P5/P6 en rutas de escritura (sostienen estado). Latencias en vivo antes de la optimización (goals simultáneos): 3 → 9.7 s, 10 → 10.6 s, 20 → 18.5 s, 50 → 40.3 s (excede 25 s). Las mediciones en vivo después se registran en la sección de resultados del PR #10.

@@ -1,4 +1,4 @@
-const S=$('LK2').first().json.state;const r=$input.all().map(i=>i.json);
+const S=$('P1').first().json.state;const r=$input.all().map(i=>i.json);
 if(!S.done&&r.some(x=>x&&x.__rl))S.done=er(503,'service_unavailable','Servicio temporalmente no disponible. Intenta de nuevo en unos segundos.');
 const R=S.ctx.route,b=S.ctx.body,p=S.ctx.params;
 if(!S.done){const e=recs(r[0])[0];const ef=e?F(e):null;
@@ -18,14 +18,14 @@ if(!S.done&&R==='activate'&&!/^[A-Za-z0-9_.-]{3,80}$/.test(String(b.evaluationId
 let qs=[];S.idx={};
 if(!S.done){const a=S.actor;
  const reqAud=()=>{S.idx.aud=qs.length;qs.push(G(PIP,T.aud,{filterByFormula:"AND({requestId}='"+esc(b.requestId)+"',{action}='"+R+"',{result}='ok')",maxRecords:1}));};
- const byCase=()=>{const c="{caseId}='"+esc(p.id)+"'";S.idx.case=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:c,maxRecords:1}));S.idx.goals=qs.length;qs.push(G(PIP,T.goals,{filterByFormula:c,pageSize:20}));S.idx.rev=qs.length;qs.push(G(PIP,T.rev,{filterByFormula:c,pageSize:50}));S.idx.evd=qs.length;qs.push(G(PIP,T.evd,{filterByFormula:c,pageSize:100}));};
+ const byCase=w=>{const c="{caseId}='"+esc(p.id)+"'";S.idx.case=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:c,maxRecords:1}));if(w.g){S.idx.goals=qs.length;qs.push(G(PIP,T.goals,{filterByFormula:c,pageSize:20}));}if(w.r){S.idx.rev=qs.length;qs.push(G(PIP,T.rev,{filterByFormula:c,pageSize:50}));}if(w.e){S.idx.evd=qs.length;qs.push(G(PIP,T.evd,{filterByFormula:c,pageSize:100}));}};
  if(R==='me'||R==='list'){S.idx.cases=qs.length;
   if(a.role==='do'){qs.push(G(PIP,T.cases,{pageSize:100}));S.idx.cand=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({Tipo}='Líder',{Actitud (backend)}>0,{Desempeño (backend)}>0,{Actitud (backend)}<60,{Desempeño (backend)}<60,NOT({Registro de prueba}))",pageSize:100}));
    if(String(S.ctx.query.includeDemo||'')==='1'){S.idx.fixList=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"{active}",pageSize:100}));}}
   else {qs.push(G(PIP,T.cases,{filterByFormula:"AND({leaderId}='"+esc(a.id)+"',{quadrantSnapshot}=1)",pageSize:100}));
    S.idx.own=qs.length;qs.push(G(MX,T.asg,{filterByFormula:"AND({Asignación activa},{Número de líder}='"+esc(a.id)+"')",pageSize:100}));
    if(ENV==='STG'&&a.isTest){S.idx.fixList=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"AND({active},{leaderId}='"+esc(a.id)+"')",pageSize:100}));}}}
- else if(R==='detail'||R==='close'||R==='goals'||R==='reviews'||R==='evidenceUpload'){byCase();if(POSTR.includes(R))reqAud();}
+ else if(R==='detail'||R==='close'||R==='goals'||R==='reviews'||R==='evidenceUpload'){byCase({detail:{g:1,r:1,e:1},reviews:{g:1,r:1,e:1},close:{r:1},goals:{g:1},evidenceUpload:{g:1,e:1}}[R]);if(POSTR.includes(R))reqAud();}
  else if(R==='activate'){reqAud();
   if(b.allowDemo&&ENV==='STG'){S.idx.fix=qs.length;qs.push(G(PIP,T.fix,{filterByFormula:"AND({evaluationId}='"+esc(b.evaluationId)+"',{active})",maxRecords:1}));}
   else{S.idx.ev=qs.length;qs.push(G(MX,T.ev,{filterByFormula:"AND({ID Evaluación}='"+esc(b.evaluationId)+"',{Tipo}='Líder')",maxRecords:1}));}}

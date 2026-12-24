@@ -32,13 +32,13 @@ function runEngine(at,entrada,stages){const out={};const mk=items=>({all:()=>ite
  const st=(name,src,input)=>{const fn=new Function('$input','$','require',require('./build-sdk.cjs').shake(src.replace(/await new Promise\(x=>setTimeout\(x,\d+\)\);?/g,';')));const res=fn({all:()=>input.map(j=>({json:j}))},n=>({first:()=>({json:nodes[n].items[0]}),all:()=>nodes[n].items.map(j=>({json:j}))}),require);nodes[name]={items:res.map(x=>x.json)};return nodes[name].items;};
  // Entrada needs .items
  nodes.Entrada={items:[entrada]};
- const gw=items=>items.map(q=>at.call(q));
- const seq=[['P0','10_P0'],['P1','20_P1'],['LK','25_LK'],['LK2','26_LK2'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['LA','57_LA'],['LB','58_LB'],['LC','59_LC'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6'],['RL','75_RL']];
+ const gw=items=>{if(process.env.PIP_COUNT&&global.__cs)global.__cs.push([global.__cur,items.length,items.filter(q=>q&&q.method==='GET'&&/maxRecords=1/.test(q.url)&&/fields%5B%5D=caseId$/.test(q.url)).length]);return items.map(q=>at.call(q));};
+ const seq=[['P0','10_P0'],['P1','20_P1'],['P2','30_P2'],['P3','40_P3'],['P4','50_P4'],['LA','57_LA'],['LB','58_LB'],['LC','59_LC'],['P4b','55_P4b'],['P5','60_P5'],['P6','70_P6'],['RL','75_RL']];
  let input=[];const stOf=n=>nodes[n].items[0].state;let skipTo=null;
  for(const [n,f] of seq){
   if(skipTo&&n!==skipTo)continue;if(n===skipTo)skipTo=null;
-  const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');const items=st(n,src,input);
-  input=(n==='P4'||n==='LK2'||n==='LC')?items:gw(items);if(/^P\d/.test(n))nodes['G'+n.slice(1)]={items:input};
+  const src=fs.readFileSync(path.join(dir,f+'.js'),'utf8');global.__cur=n;const items=st(n,src,input);
+  input=(n==='P4'||n==='LC'||(n==='P3'&&stOf('P3').p3none))?items:gw(items);if(/^P\d/.test(n))nodes['G'+n.slice(1)]={items:input};
   if(n==='P2'&&stOf('P2').done)skipTo='P7';
   if(n==='P4'){const s=stOf('P4');if(s.done||!(s.w&&s.w.length))skipTo='P7';}
   if(n==='LC'&&stOf('LC').done)skipTo='RL';
