@@ -91,3 +91,28 @@ Mitigaciones propuestas (sin infraestructura): TTL 120 s > plazo máximo; presup
 |---|---|---|
 | Colaborador sin permisos | Estrategia aislada: actor PIP 10005 desactivado temporalmente en PIP_TestActors (restaurado), sesión real de la cuenta demo. 10004 no accesible (correo `jmejiaromero@`) | **PASS** 403 en me, list, detail, goals, review, download. **Desviación**: `close` devolvió 409 (bloqueo tomado antes de autorizar) |
 | Líder sin casos propios | 20002 **tiene** candidatos (fixtures A/F liberados, B cerrado): no cumple la precondición. Se probó aislamiento con caso sintético de líder 20002 visto desde líder 10005 | **PASS** lista lo excluye; detail y goals 403. Pruebas locales 9003/9004: PASS |
+
+## Diseño vigente: bloqueo tras autorización (motor e134171c → d7029fd3, 23-dic-2026)
+- Orden: sesión (401 solo si inválida) → rol y propiedad del expediente (403, nunca 409; **no se adquiere bloqueo**) → validación y lectura → LA (crea bloqueo `PIP_Locks`) → LB (espera 700 ms y relee) → LC (el más antiguo vivo gana; el resto 409 `busy`) → escritura → RL (libera) → respuesta.
+- Vigencia del bloqueo 120 s; presupuesto global 40 s (sin tiempo suficiente → 503, no se inicia escritura); tras ganar el bloqueo se verifica propiedad y que revisión/estado no cambiaron (409 `revision_conflict`).
+- **Integridad tras el bloqueo (nuevo, d7029fd3)**: `activate` repite la consulta por `uniqueKey` (colaborador+periodo) → 409 `duplicate`; `evidenceUpload` repite la búsqueda por hash SHA-256 dentro del expediente → responde `duplicate:true` sin escribir.
+- 503 si Airtable no está disponible; 429 se reintenta con retroceso exponencial + jitter (hasta 40 s).
+- UI: una sola operación en vuelo por expediente (pip-app.js v=…-pip6, PR #10, aún sin fusionar).
+
+## Resultados STG 23-dic-2026 (casos NUEVOS, líder 10005, motor e134171c)
+| Prueba | Solicitudes | Éxitos | 409 | Latencia máx. | Resultado |
+|---|---|---|---|---|---|
+| Objetivos U3 | 3 | 1 | 2 | 9.7 s | PASS |
+| Objetivos U10 | 10 | 1 | 9 | 10.6 s | PASS |
+| Objetivos U20 | 20 | 1 | 19 | 18.5 s | PASS |
+| Objetivos U50 | 50 | 1 | 49 | 40.3 s | **FAIL** (latencia > 25 s) |
+Criterios cumplidos en las cuatro: 1 escritura, 0 objetivos duplicados (1 objetivo G1 por caso), 0 escrituras parciales, revisión 2, fechas fijadas una vez, 1 auditoría, 0 bloqueos residuales, 0 errores 401/5xx. Único criterio incumplido: latencia máxima del caso de 50.
+
+## Integridad con motor d7029fd3 (23-dic-2026)
+| Prueba | Resultado |
+|---|---|
+| 10 activaciones simultáneas de EV-SYN-V | 1×200, 9×409; 1 caso con snapshot 49/43 — PASS |
+| 10 cargas simultáneas del mismo archivo (U3) | 3×OK, 7×409; **1 registro de evidencia**, 0 bloqueos — PASS (observación: el registro acumuló 3 adjuntos idénticos porque los duplicados detectados volvieron a subir el archivo; sin impacto de unicidad; mejora pendiente: no re-subir si ya hay adjunto) |
+| 6 seguimientos día 15 simultáneos (U3, reloj +15) | 1×200, 5×409; 1 fila `U3|15|G1` — PASS |
+| Tests locales | 41 PASS (incluye unicidad y hash tras bloqueo) |
+No probado en vivo: cierre simultáneo (cubierto por test local de revisión/estado).

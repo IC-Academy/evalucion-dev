@@ -48,6 +48,6 @@ if(!S.done){
   if(!e)S.done=er(404,'not_found','Evidencia no encontrada.');
   else{S.evd=e;S.idxB.case=qs.length;qs.push(G(PIP,T.cases,{filterByFormula:"{caseId}='"+esc(F(e).caseId)+"'",maxRecords:1}));if(S.actor.role==='leader'){S.idxB.own=qs.length;qs.push(G(MX,T.asg,{filterByFormula:"AND({Asignación activa},{Número de líder}='"+esc(S.actor.id)+"')",pageSize:100}));}}}
 }
-if(!qs.length)qs=[NOOP()];
+if(!qs.length){qs=[NOOP()];S.p3none=true;}
 return qs.map(q=>({json:Object.assign({},q,{state:S})}));
 

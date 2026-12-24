@@ -12,7 +12,14 @@
   const msg = (t, err) => { $('msg').innerHTML = t ? '<div class="msg' + (err ? ' err' : '') + '">' + esc(t) + '</div>' : ''; if (t) window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const pill = k => { const x = ST[k] || [k, '']; return '<span class="pill ' + x[1] + '">' + esc(x[0]) + '</span>'; };
   const errMsg = e => (e && e.message) || 'Ocurrió un error.';
-  async function guard(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (e) { msg(errMsg(e), true); } finally { S.busy = false; } }
+  async function guard(fn) {
+    const k = S.sel || 'global'; S.fl = S.fl || {};
+    if (S.busy || S.fl[k]) return; // una sola operación en vuelo por expediente
+    S.busy = true; S.fl[k] = 1;
+    document.querySelectorAll('button:not([disabled])').forEach(b => { b.disabled = true; b.dataset.guardOff = '1'; });
+    try { await fn(); } catch (e) { msg(errMsg(e), true); }
+    finally { S.busy = false; delete S.fl[k]; document.querySelectorAll('button[data-guard-off]').forEach(b => { b.disabled = false; delete b.dataset.guardOff; }); }
+  }
 
   async function boot() {
     try { S.me = await A.me(); } catch (e) { $('app').innerHTML = '<div class="empty">' + (e.status === 401 ? 'Tu sesión expiró o no has iniciado sesión. <a href="index.html">Ir a EDD</a>.' : 'No tienes acceso a este módulo.') + '</div>'; return; }

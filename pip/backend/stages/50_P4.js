@@ -110,7 +110,7 @@ if(!S.done){
     else if(gid!=='general'&&!goals.some(g=>g.goalId===gid))S.done=er(422,'validation','El objetivo no pertenece al expediente.');
     else if(!['15','30','general'].includes(ms))S.done=er(422,'validation','Hito inválido.');
     else{const sha=require('crypto').createHash('sha256').update(Buffer.from(b64,'base64')).digest('hex');const dup=evdAll.find(x=>F(x).sha256===sha&&F(x).status!=='removed');
-     if(dup)S.resp=ok(200,{evidenceId:F(dup).evidenceId,duplicate:true,recordId:dup.id,needsUpload:F(dup).status!=='active'});
+     if(dup)S.resp=ok(200,{evidenceId:F(dup).evidenceId,duplicate:true,recordId:dup.id,needsUpload:F(dup).status!=='active'&&!(F(dup).file||[]).length&&Date.now()-Date.parse(dup.createdTime)>60000});
      else{const id='EVD-'+require('crypto').randomBytes(6).toString('hex');
       W.push(POSTq(T.evd,[{evidenceId:id,caseId:c.caseId,goalId:gid,milestone:ms,fileName:fn,mime:b.mime,sizeBytes:size,sha256:sha,uploadedBy:a.id,uploadedAt:S.nowIso}]));
       W.push(audit(S,'evidenceUpload',c.caseId,'ok','evidence',id+' '+fn+' '+size+'B',c.revision));
